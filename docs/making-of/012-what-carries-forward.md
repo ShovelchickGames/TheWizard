@@ -77,3 +77,5 @@ The Rats and Zombies also got transparent front views for future dungeon encount
 Bats joined the mob library with a white-ringed portrait and a transparent front view of a colony in flight.
 
 Slime joined the mob library with five transparent front views. Blue, red, green, purple, and rainbow each have their own trio, with different silhouettes and details within each group.
+
+The slime colors now have separate mob definitions and portraits. Each trio is staggered in depth and made entirely of gel. Ogres, Kobolds, Hags, Skeletons, and Skeleton Warriors also joined the library with front views and white-ringed portraits.
