@@ -1,7 +1,38 @@
-# %GameName%: Changelog
+# The Wizard: Changelog
 
-## Version X.Y.Z.z (YYYY-MM-DD)
+## Version 0.1.0.0 (2026-11-30)
 
-> Please see the [release notes](rn/rnX.Y.md) for more details.
+> Please see the [release notes](rn/rn0.1.md) for more details.
+
+### Added
+
+- MonoGame DesktopGL project on .NET 11 and C# 15, set up the way *The Knight* was left: studio intro, title screen, AppData loading, tests and publishing as a single self-contained executable.
+- Card battle against the Rats and then the Zombies, with Mordenhalden as the player.
+- Spells: damage to an enemy creature, and extra defense for one of your own until your next turn.
+- A set of 100 cards in `AppData/Set/TheWizard.json`; any further set file is read automatically.
+- A deck for each character and mob, held in its data file, including one for Sir Roderick, who is not in this game.
+- Drag to cast, with hover and drop-target glows.
+- Sleeping "Zzz" animation on new creatures.
+- Cast animations for Zap, Fireball and Lightning Bolt, set by an `effect` file named on the card.
+- A card face with a type bar, cost, name, summary and attack/defense, in its own font, with rounded corners.
+- A resizable window with a minimum size, scaling the board evenly.
+- Click to skip the studio intro, and to show the Play button early.
+- World-building documents in `docs/lore/` and a development journal in `docs/making-of/`.
+
+### Changed from *The Knight*
+
+- Casting spends mana until the turn ends.
+- The first side is chosen at random.
+- Creatures cannot attack on the turn they are cast.
+- Damage carries over.
+- Cards are cast by dragging instead of clicking a card and then a slot.
+
+### Known limitations
+
+- No sound, deck builder, saved games or way back to the title.
+- A battle needs a mouse.
+- Card balance has been checked only with computer-against-computer games, and the computer plays spells simply.
+- The manual and several project documents are not written yet.
+- Run on Windows only; no macOS build has been tried.
 
 ---

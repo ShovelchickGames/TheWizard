@@ -118,6 +118,7 @@ internal sealed record FontGlyph(int Code, int X, int Y, int Width, float Advanc
 
 /// <summary>AppData/GameBoard/GameBoard.json. Positions are in pixels of the design size.</summary>
 /// <param name="Font">The font file.</param>
+/// <param name="CardFont">The font file for words on cards.</param>
 /// <param name="DesignWidth">The width the layout is made for.</param>
 /// <param name="DesignHeight">The height the layout is made for.</param>
 /// <param name="Colors">The board's colours.</param>
@@ -127,6 +128,7 @@ internal sealed record FontGlyph(int Code, int X, int Y, int Width, float Advanc
 /// <param name="Style">Text sizes, borders and spacing.</param>
 internal sealed record BoardSettings(
     string Font,
+    string CardFont,
     int DesignWidth,
     int DesignHeight,
     BoardColors Colors,
@@ -140,6 +142,7 @@ internal sealed record BoardSettings(
 /// <param name="DividerThickness">The line between the two halves.</param>
 /// <param name="Panel">The name, life and pile lines beside each portrait.</param>
 /// <param name="Borders">Border thicknesses.</param>
+/// <param name="Corners">How rounded cards and slots are.</param>
 /// <param name="Card">The face of a card.</param>
 /// <param name="Button">The words on a button.</param>
 /// <param name="Result">The end of game overlay.</param>
@@ -150,6 +153,7 @@ internal sealed record BoardStyle(
     int DividerThickness,
     PanelStyle Panel,
     BorderStyle Borders,
+    CornerStyle Corners,
     CardStyle Card,
     ButtonStyle Button,
     ResultStyle Result,
@@ -184,6 +188,67 @@ internal sealed record SleepStyle(float CycleSeconds, float PopFraction, float F
 internal sealed record SleepPiece(
     string Image, float X, float Y, float Width, float TiltDegrees, float Bob, float PhaseFraction,
     float? AppearFraction = null);
+/// <summary>Corner radii, in design pixels.</summary>
+/// <param name="Card">A card's face.</param>
+/// <param name="Slot">An empty slot.</param>
+/// <param name="CardBack">The back of an opponent's card.</param>
+internal sealed record CornerStyle(int Card, int Slot, int CardBack);
+
+/// <summary>A spell's animation, such as AppData/Effects/Fireball/Fireball.json. Sizes are design pixels.</summary>
+/// <param name="FlightSeconds">How long the projectile takes to reach its target.</param>
+/// <param name="ArcHeight">How far its path bows upward.</param>
+/// <param name="Projectile">What flies.</param>
+/// <param name="Trail">What it leaves behind.</param>
+/// <param name="ExplosionSeconds">How long the burst at the target lasts.</param>
+/// <param name="Bursts">The images that swell and fade at the target, drawn in order.</param>
+/// <param name="Sparks">The pieces thrown outward.</param>
+/// <param name="ElectricArc">Optional electrical discharge drawn between the hand and target.</param>
+internal sealed record SpellEffect(
+    float FlightSeconds, float ArcHeight, ProjectileStyle? Projectile, TrailStyle? Trail,
+    float ExplosionSeconds, BurstStyle[] Bursts, SparkStyle? Sparks, ElectricArcStyle? ElectricArc = null);
+
+/// <summary>A flickering discharge with a bright core and a colored halo.</summary>
+/// <param name="LengthFraction">How much of the hand-to-target path the charge occupies.</param>
+/// <param name="Width">Width of the luminous core in design pixels.</param>
+/// <param name="ImpactRadius">How far the discharge reaches around the target.</param>
+/// <param name="CoreColor">Color at the center of the discharge.</param>
+/// <param name="GlowColor">Color around the core.</param>
+internal sealed record ElectricArcStyle(
+    float LengthFraction, float Width, float ImpactRadius, Color CoreColor, Color GlowColor);
+
+/// <summary>The flying part of a spell.</summary>
+/// <param name="Image">The image's path inside AppData.</param>
+/// <param name="StartSize">Its width as it leaves.</param>
+/// <param name="EndSize">Its width as it arrives.</param>
+/// <param name="TurnDegreesPerSecond">How fast it spins.</param>
+/// <param name="AlignToFlight">Whether the sprite's right edge leads along the flight path.</param>
+internal sealed record ProjectileStyle(
+    string Image, float StartSize, float EndSize, float TurnDegreesPerSecond, bool AlignToFlight = false);
+
+/// <summary>The trail behind a projectile.</summary>
+/// <param name="Image">The image's path inside AppData.</param>
+/// <param name="Count">The number of pieces.</param>
+/// <param name="SpacingSeconds">How far apart in time they follow.</param>
+/// <param name="Size">The width of the newest piece.</param>
+internal sealed record TrailStyle(string Image, int Count, float SpacingSeconds, float Size);
+
+/// <summary>One swelling image of an explosion.</summary>
+/// <param name="Image">The image's path inside AppData.</param>
+/// <param name="StartSize">Its width as it appears.</param>
+/// <param name="EndSize">Its width as it vanishes.</param>
+/// <param name="DelaySeconds">How long after the impact it appears.</param>
+/// <param name="TurnDegrees">How far it turns while it shows.</param>
+/// <param name="DurationSeconds">How long it shows, or zero to use the rest of the explosion.</param>
+internal sealed record BurstStyle(
+    string Image, float StartSize, float EndSize, float DelaySeconds, float TurnDegrees, float DurationSeconds = 0);
+
+/// <summary>The sparks thrown out by an explosion.</summary>
+/// <param name="Image">The image's path inside AppData.</param>
+/// <param name="Count">The number of sparks.</param>
+/// <param name="Distance">About how far they travel.</param>
+/// <param name="Size">Their width as they start.</param>
+internal sealed record SparkStyle(string Image, int Count, float Distance, float Size);
+
 /// <summary>The lines beside each portrait.</summary>
 /// <param name="NameTextSize">The name.</param>
 /// <param name="LifeTextSize">The life total.</param>
@@ -213,15 +278,25 @@ internal sealed record PanelStyle(
 internal sealed record BorderStyle(
     int Slot, int Card, int CardBack, int Attacking, int Hit, int Button);
 
-/// <summary>The face of a card.</summary>
-/// <param name="NameTextSize">The card's name.</param>
-/// <param name="NameMargin">The space kept clear on each side of the name.</param>
-/// <param name="BadgeWidthFraction">A number badge's size as a part of the card's width.</param>
-/// <param name="BadgeMargin">The space between a badge and the card's edges.</param>
-/// <param name="BadgeTextFraction">A badge's number size as a part of the badge.</param>
+/// <summary>
+/// The face of a card, from the top: an accent bar, the type and cost, the name, what a spell does, and
+/// along the bottom a creature's attack and defense. Sizes are design pixels.
+/// </summary>
+/// <param name="InsetFraction">The side margin as a part of the card's width.</param>
+/// <param name="AccentTop">How far down the accent bar is.</param>
+/// <param name="AccentThickness">The bar's height.</param>
+/// <param name="TypeTop">How far down the type line starts.</param>
+/// <param name="DetailTextSize">The type line, description and state label.</param>
+/// <param name="DetailLineHeight">The distance between those lines.</param>
+/// <param name="NameTextSize">The name, and the attack and defense.</param>
+/// <param name="NameLineHeight">The distance between name lines.</param>
+/// <param name="NameLines">The most lines a name wraps to.</param>
+/// <param name="DescriptionLines">The most lines of description.</param>
+/// <param name="BottomMargin">The space under the bottom line.</param>
 internal sealed record CardStyle(
-    int NameTextSize, int NameMargin, float BadgeWidthFraction, int BadgeMargin, float BadgeTextFraction);
-
+    float InsetFraction, int AccentTop, int AccentThickness, int TypeTop, int DetailTextSize,
+    int DetailLineHeight, int NameTextSize, int NameLineHeight, int NameLines, int DescriptionLines,
+    int BottomMargin);
 /// <summary>The words on a button.</summary>
 /// <param name="TextSize">The text size.</param>
 /// <param name="TextMargin">The space kept clear on each side.</param>
@@ -239,22 +314,12 @@ internal sealed record ResultStyle(
 /// <param name="Background">Behind everything.</param>
 /// <param name="OpponentHalf">The top half.</param>
 /// <param name="PlayerHalf">The bottom half.</param>
-/// <param name="Divider">The middle line and card borders.</param>
+/// <param name="Divider">The middle line.</param>
 /// <param name="Slot">The border of an empty slot.</param>
-/// <param name="Card">A card's face.</param>
-/// <param name="CardText">A card's name.</param>
-/// <param name="CardDimmed">A card that cannot be cast or was just destroyed.</param>
-/// <param name="CardBack">The back of an opponent's card.</param>
+/// <param name="Card">The colours of cards.</param>
 /// <param name="Attacking">The border of the attacking card.</param>
 /// <param name="Hit">The border of what took the hit.</param>
-/// <param name="Cost">The casting cost badge.</param>
-/// <param name="Attack">The attack badge.</param>
-/// <param name="Defense">The defense badge.</param>
-/// <param name="Damaged">The defense badge of a damaged card.</param>
-/// <param name="Boosted">The defense badge of a card with more defense than printed.</param>
-/// <param name="Spell">A spell's face and its damage badge.</param>
 /// <param name="Glow">The glow around a hovered or dragged card and a slot ready to take it.</param>
-/// <param name="BadgeText">The numbers on the badges.</param>
 /// <param name="Text">Words on the board.</param>
 /// <param name="Button">A button's face.</param>
 /// <param name="ButtonText">A button's words and border.</param>
@@ -266,30 +331,33 @@ internal sealed record BoardColors(
     Color PlayerHalf,
     Color Divider,
     Color Slot,
-    Color Card,
-    Color CardText,
-    Color CardDimmed,
-    Color CardBack,
+    CardColors Card,
     Color Attacking,
     Color Hit,
-    Color Cost,
-    Color Attack,
-    Color Defense,
-    Color Damaged,
-    Color Boosted,
-    SpellColors Spell,
     Color Glow,
-    Color BadgeText,
     Color Text,
     Color Button,
     Color ButtonText,
     Color Overlay,
     Color OverlayText);
 
-/// <summary>The colours that set spells apart from creatures.</summary>
-/// <param name="Face">The card's face.</param>
-/// <param name="Damage">The damage badge.</param>
-internal sealed record SpellColors(Color Face, Color Damage);
+/// <summary>The colours of cards.</summary>
+/// <param name="Face">A card's face.</param>
+/// <param name="Spent">The face of a creature that cannot attack yet.</param>
+/// <param name="Dimmed">The face of a card that cannot be cast, or was just destroyed.</param>
+/// <param name="Edge">A card's edge.</param>
+/// <param name="Back">The back of an opponent's card.</param>
+/// <param name="Text">The name and numbers.</param>
+/// <param name="Muted">The description, and the words of a dimmed card.</param>
+/// <param name="CreatureAccent">A creature's bar and type line.</param>
+/// <param name="SpellAccent">A spell's bar and type line.</param>
+/// <param name="Ready">The edge and label of a creature that can attack.</param>
+/// <param name="Selected">The edge and bar of the card being dragged.</param>
+/// <param name="Damaged">The defense of a damaged creature.</param>
+/// <param name="Boosted">The defense of a creature with more than printed.</param>
+internal sealed record CardColors(
+    Color Face, Color Spent, Color Dimmed, Color Edge, Color Back, Color Text, Color Muted,
+    Color CreatureAccent, Color SpellAccent, Color Ready, Color Selected, Color Damaged, Color Boosted);
 
 /// <summary>Sizes and positions on the board, in design pixels.</summary>
 /// <param name="SlotWidth">The width of a slot.</param>
@@ -372,7 +440,12 @@ internal sealed record BoardTiming(float OpponentActionSeconds, float AttackSeco
 /// <param name="ChooseAlly">The prompt while dragging a defensive spell.</param>
 /// <param name="NoAlly">Why a defensive spell cannot be cast with no creature of one's own.</param>
 /// <param name="SpellShields">A defensive spell, once cast.</param>
-/// <param name="DefenseBonus">The number on a defensive spell.</param>
+/// <param name="CreatureType">A creature card's type line.</param>
+/// <param name="SpellType">A spell card's type line.</param>
+/// <param name="Stats">A creature's attack, written before its defense.</param>
+/// <param name="DamageSummary">What a damaging spell card says it does.</param>
+/// <param name="BonusSummary">What a defensive spell card says it does.</param>
+/// <param name="Ready">The label on a creature that can attack.</param>
 /// <param name="Victory">The heading when the player wins.</param>
 /// <param name="Defeat">The heading when the player loses.</param>
 /// <param name="OutOfLife">Why a side lost its life.</param>
@@ -401,7 +474,12 @@ internal sealed record BoardText(
     string ChooseAlly,
     string NoAlly,
     string SpellShields,
-    string DefenseBonus,
+    string CreatureType,
+    string SpellType,
+    string Stats,
+    string DamageSummary,
+    string BonusSummary,
+    string Ready,
     string Victory,
     string Defeat,
     string OutOfLife,

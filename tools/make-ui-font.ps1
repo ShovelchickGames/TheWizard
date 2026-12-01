@@ -1,9 +1,12 @@
-# Regenerates the on-screen text font from src/AppData/Fonts/UiFontArt.json (Windows, PowerShell 7):
+# Regenerates a text font (Windows, PowerShell 7). By default the one in src/AppData/Fonts/UiFontArt.json;
+# for the cards' font, add -ArtFile Fonts/CardFontArt.json:
 # one white image per size of the characters listed there, and a JSON file saying where each one is.
+param([string]$ArtFile = 'Fonts/UiFontArt.json')
+
 Add-Type -AssemblyName System.Drawing
 
 $appData = Join-Path $PSScriptRoot '../src/AppData'
-$art = Get-Content (Join-Path $appData 'Fonts/UiFontArt.json') -Raw | ConvertFrom-Json
+$art = Get-Content (Join-Path $appData $ArtFile) -Raw | ConvertFrom-Json
 
 # Each character once, in code order. The game draws "?" for any character not listed, so it must be there.
 $codes = ($art.characters -join '').ToCharArray() | ForEach-Object { [int]$_ } | Sort-Object -Unique
@@ -43,7 +46,7 @@ $atlases = foreach ($size in $art.sizes) {
             [System.Drawing.PointF]::new($glyph.x + $pad, $glyph.y), $format)
     }
 
-    $image = "Fonts/UiFont-$size.png"
+    $image = $art.file -replace '\.json$', "-$size.png"
     $bitmap.Save((Join-Path $appData $image), [System.Drawing.Imaging.ImageFormat]::Png)
     Write-Host "${image}: $($bitmap.Width)x$($bitmap.Height)"
     [ordered]@{ image = $image; size = $size; lineHeight = $lineHeight; padding = $pad; glyphs = @($glyphs) }

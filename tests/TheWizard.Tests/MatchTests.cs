@@ -332,7 +332,7 @@ public class MatchTests
     public void TheShippedSetAndDecksAreAsDesigned()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        GameRules rules = data.Load<GameRules>("Rules.json");
+        GameRules rules = data.Load<GameRules>("Rules/Rules.json");
         CardSet set = data.LoadSets();
         Assert.Equal(100, set.Cards.Length);
         Assert.Equal(100, set.Cards.Select(card => card.Name).Distinct().Count());
@@ -354,6 +354,35 @@ public class MatchTests
                 .Distinct().Count());
             var deck = data.LoadDeck(new SideSettings(character, ""), rules);
             Assert.All(deck, card => Assert.Contains(card.Id, group.Select(c => c.Id)));
+        }
+    }
+
+    /// <summary>Every effect a card names loads, and its images exist.</summary>
+    [Fact]
+    public void ShippedSpellEffectsLoad()
+    {
+        string root = Path.Combine(AppContext.BaseDirectory, "AppData");
+        using var data = new GameData(root);
+        var cards = data.LoadSets().Cards;
+        string[] files = [.. cards.Select(card => card.Effect).OfType<string>()];
+
+        Assert.Contains("Effects/Fireball/Fireball.json", files);
+        Assert.Equal("Effects/Zap/Zap.json", cards.Single(card => card.Id == "zap").Effect);
+        Assert.Equal("Effects/LightningBolt/LightningBolt.json", cards.Single(card => card.Id == "lightning-bolt").Effect);
+        foreach (string file in files)
+        {
+            SpellEffect effect = data.Load<SpellEffect>(file);
+            Assert.True(effect.FlightSeconds > 0 && effect.ExplosionSeconds > 0, file);
+            Assert.True(effect.Projectile is not null || effect.ElectricArc is not null, file);
+            if (effect.ElectricArc is { } arc)
+            {
+                Assert.InRange(arc.LengthFraction, float.Epsilon, 1);
+                Assert.True(arc.Width > 0 && arc.ImpactRadius > 0, file);
+            }
+
+            string?[] images = [effect.Projectile?.Image, effect.Trail?.Image, effect.Sparks?.Image,
+                .. effect.Bursts.Select(burst => burst.Image)];
+            Assert.All(images.OfType<string>(), image => Assert.True(File.Exists(Path.Combine(root, image)), image));
         }
     }
 
@@ -462,7 +491,7 @@ public class MatchTests
     public void TheShippedDataPlaysComputerAgainstComputerToTheEnd()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        GameRules rules = data.Load<GameRules>("Rules.json");
+        GameRules rules = data.Load<GameRules>("Rules/Rules.json");
         MatchSettings setup = data.Load<MatchSettings>("Match.json");
         Assert.Equal("Mordenhalden", data.Load<CharacterData>(setup.Player.Character).Name);
         Assert.Equal(["Rats", "Zombies"],

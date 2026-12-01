@@ -1,0 +1,217 @@
+// 261130_code
+// 261130_documentation
+
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using TheWizard.Data;
+
+namespace TheWizard.Scenes;
+
+/// <summary>
+/// One playing of a spell's effect from the card to its target.
+/// What it looks like comes from the effect file the card names.
+/// </summary>
+/// <param name="effect">The effect's settings.</param>
+/// <param name="from">Where the card was, in design pixels.</param>
+/// <param name="to">The middle of the target.</param>
+/// <param name="texture">Gets an image by its path inside AppData.</param>
+internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 to, Func<string, Texture2D> texture)
+{
+    private float _time;
+
+    /// <summary>True once the projectile has reached its target.</summary>
+    public bool Impacted => _time >= effect.FlightSeconds;
+
+    /// <summary>True once nothing is left to show.</summary>
+    public bool Finished => _time >= effect.FlightSeconds + effect.ExplosionSeconds;
+
+    /// <summary>Moves the animation forward.</summary>
+    /// <param name="elapsed">Time since the previous call.</param>
+    public void Advance(TimeSpan elapsed) => _time += (float)elapsed.TotalSeconds;
+
+    /// <summary>Draws the current frame.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="pixel">The board's white pixel texture for electrical arcs.</param>
+    public void Draw(SpriteBatch sprites, Texture2D pixel)
+    {
+        if (Finished)
+            return;
+
+        if (effect.ElectricArc is { } arc)
+            DrawElectricArc(sprites, pixel, arc);
+
+        DrawTrail(sprites);
+        if (!Impacted)
+            DrawFlight(sprites);
+        else
+            DrawExplosion(sprites);
+    }
+
+    /// <summary>Where the projectile is at a time in its flight: gathering speed along an arc.</summary>
+    private Vector2 Position(float time)
+    {
+        float part = Math.Clamp(time / effect.FlightSeconds, 0, 1);
+        float eased = part * (0.4f + 0.6f * part);
+        return Vector2.Lerp(from, to, eased) - new Vector2(0, effect.ArcHeight * MathF.Sin(eased * MathF.PI));
+    }
+
+    /// <summary>Draws the trail, including smoke left behind after the projectile hits.</summary>
+    private void DrawTrail(SpriteBatch sprites)
+    {
+        if (effect.Trail is not { SpacingSeconds: > 0 } trail)
+            return;
+
+        int lastEmission = (int)(Math.Min(_time, effect.FlightSeconds) / trail.SpacingSeconds);
+        // Oldest first, so that newer pieces lie on top.
+        for (int i = Math.Max(0, lastEmission - trail.Count); i < lastEmission; i++)
+        {
+            float when = i * trail.SpacingSeconds;
+            float age = (_time - when) / ((trail.Count + 1) * trail.SpacingSeconds);
+            if (age >= 1)
+                continue;
+
+            var drift = new Vector2(MathF.Sin(i * 2.4f) * 12 * age, -18 * age);
+            Sprite(sprites, trail.Image, Position(when) + drift, trail.Size * (0.55f + 0.45f * age),
+                i * 137.5f, (1 - age) * (1 - age));
+        }
+    }
+
+    /// <summary>Draws the projectile at the head of the trail.</summary>
+    private void DrawFlight(SpriteBatch sprites)
+    {
+        if (effect.Projectile is not { } ball)
+            return;
+
+        float size = MathHelper.Lerp(ball.StartSize, ball.EndSize, _time / effect.FlightSeconds);
+        float angle = ball.TurnDegreesPerSecond * _time;
+        Vector2 centre = Position(_time);
+        if (ball.AlignToFlight)
+        {
+            Vector2 direction = Position(_time + 0.005f) - Position(_time - 0.005f);
+            angle += MathHelper.ToDegrees(MathF.Atan2(direction.Y, direction.X));
+        }
+
+        Sprite(sprites, ball.Image, centre, size, angle, 1);
+    }
+
+    /// <summary>Draws the bursts and flying sparks at the target.</summary>
+    private void DrawExplosion(SpriteBatch sprites)
+    {
+        float since = _time - effect.FlightSeconds;
+        foreach (BurstStyle burst in effect.Bursts)
+        {
+            float duration = burst.DurationSeconds > 0
+                ? burst.DurationSeconds
+                : effect.ExplosionSeconds - burst.DelaySeconds;
+            float part = (since - burst.DelaySeconds) / duration;
+            if (part is < 0 or >= 1)
+                continue;
+
+            // Swells quickly, then slows while it fades.
+            float grown = 1 - (1 - part) * (1 - part) * (1 - part);
+            Sprite(sprites, burst.Image, to, MathHelper.Lerp(burst.StartSize, burst.EndSize, grown),
+                burst.TurnDegrees * part, (1 - part) * (1 - part));
+        }
+
+        if (effect.Sparks is not { } sparks)
+            return;
+
+        float flown = since / effect.ExplosionSeconds;
+        for (int i = 0; i < sparks.Count; i++)
+        {
+            // The golden angle avoids evenly spaced spokes when the spark count changes.
+            float angle = i * 2.399963f;
+            float reach = sparks.Distance * (0.35f + 0.65f * ((i * 13 % 23) / 22f))
+                * (1 - (1 - flown) * (1 - flown));
+            var drift = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * reach;
+            float opacity = Math.Clamp(1 - flown * (1 + 0.1f * (i % 6)), 0, 1);
+            Sprite(sprites, sparks.Image, to + drift + new Vector2(0, 40 * flown * flown),
+                sparks.Size * (0.6f + 0.16f * (i % 5)) * (1 - 0.55f * flown),
+                MathHelper.ToDegrees(angle), opacity);
+        }
+    }
+
+    /// <summary>Draws a traveling charge or a full-length strike, with a discharge at impact.</summary>
+    private void DrawElectricArc(SpriteBatch sprites, Texture2D pixel, ElectricArcStyle arc)
+    {
+        float afterImpact = Impacted ? (_time - effect.FlightSeconds) / effect.ExplosionSeconds : 0;
+        float fade = 1 - afterImpact;
+        float opacity = fade * fade;
+        // Hold each shape for a few frames so the branches are readable while they flicker.
+        var random = new Random((int)(_time * 22));
+        if (!Impacted || arc.LengthFraction >= 1)
+        {
+            float head = Math.Min(1, _time / effect.FlightSeconds);
+            DrawJaggedLine(sprites, pixel, Vector2.Lerp(from, to, Math.Max(0, head - arc.LengthFraction)),
+                Vector2.Lerp(from, to, head), arc, random, opacity);
+        }
+
+        if (!Impacted)
+            return;
+
+        float radius = arc.ImpactRadius * (1 - fade * fade * 0.65f);
+        for (int i = 0; i < 5; i++)
+        {
+            float angle = (i + random.NextSingle() * 0.7f) * MathHelper.TwoPi / 5;
+            var direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            Vector2 end = to + direction * (radius * (0.5f + random.NextSingle() * 0.5f));
+            DrawJaggedLine(sprites, pixel, to, end, arc, random, opacity);
+        }
+    }
+
+    /// <summary>Draws a jagged line with both endpoints locked in place.</summary>
+    private static void DrawJaggedLine(SpriteBatch sprites, Texture2D pixel, Vector2 start, Vector2 end,
+        ElectricArcStyle arc, Random random, float opacity)
+    {
+        Vector2 span = end - start;
+        float length = span.Length();
+        if (length < 1)
+            return;
+
+        var normal = new Vector2(-span.Y, span.X) / length;
+        int segments = Math.Max(2, (int)MathF.Ceiling(length / 34));
+        float spread = Math.Min(arc.Width * 4, length * 0.15f);
+        Vector2 previous = start;
+        for (int i = 1; i <= segments; i++)
+        {
+            Vector2 point = i == segments ? end
+                : Vector2.Lerp(start, end, (float)i / segments) + normal * ((2 * random.NextSingle() - 1) * spread);
+            DrawArcSegment(sprites, pixel, previous, point, arc, opacity);
+            if (i < segments && i % 3 == 1)
+            {
+                float side = random.NextSingle() < 0.5f ? -1 : 1;
+                Vector2 elbow = point + span / segments * 0.3f + normal * (spread * side);
+                Vector2 tip = elbow + span / segments * 0.7f + normal * (spread * side * 0.4f);
+                DrawArcSegment(sprites, pixel, point, elbow, arc, opacity * 0.55f);
+                DrawArcSegment(sprites, pixel, elbow, tip, arc, opacity * 0.32f);
+            }
+
+            previous = point;
+        }
+    }
+
+    /// <summary>Draws a glowing stroke using the board's pixel texture.</summary>
+    private static void DrawArcSegment(SpriteBatch sprites, Texture2D pixel, Vector2 start, Vector2 end,
+        ElectricArcStyle arc, float opacity)
+    {
+        Vector2 span = end - start;
+        float length = span.Length();
+        float angle = MathF.Atan2(span.Y, span.X);
+        var origin = new Vector2(0, 0.5f);
+        sprites.Draw(pixel, start, null, arc.GlowColor * (opacity * 0.2f), angle, origin,
+            new Vector2(length + 1, arc.Width * 4), SpriteEffects.None, 0);
+        sprites.Draw(pixel, start, null, arc.GlowColor * (opacity * 0.65f), angle, origin,
+            new Vector2(length + 1, arc.Width * 2), SpriteEffects.None, 0);
+        sprites.Draw(pixel, start, null, arc.CoreColor * opacity, angle, origin,
+            new Vector2(length + 1, arc.Width), SpriteEffects.None, 0);
+    }
+
+    /// <summary>Draws an image centred on a point.</summary>
+    private void Sprite(
+        SpriteBatch sprites, string file, Vector2 centre, float width, float degrees, float opacity)
+    {
+        Texture2D image = texture(file);
+        sprites.Draw(image, centre, null, Color.White * opacity, MathHelper.ToRadians(degrees),
+            new Vector2(image.Width / 2f, image.Height / 2f), width / image.Width, SpriteEffects.None, 0);
+    }
+}

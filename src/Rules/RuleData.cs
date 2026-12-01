@@ -34,7 +34,7 @@ internal enum FirstSide
     Random
 }
 
-/// <summary>AppData/Rules.json</summary>
+/// <summary>AppData/Rules/Rules.json</summary>
 /// <param name="StartingLife">Each side's life at the start.</param>
 /// <param name="BoardSlots">The number of card slots on each side.</param>
 /// <param name="OpeningHandSize">The cards each side draws before the first turn.</param>
@@ -78,9 +78,11 @@ internal sealed record GameRules(
 /// <param name="DefenseBonus">
 /// The defense a spell adds to one of the caster's creatures until the caster's next turn.
 /// </param>
+/// <param name="Effect">The file describing a spell's animation, if it has one.</param>
 internal sealed record CardDefinition(
     string Id, string Name, int Cost, int Attack = 0, int Defense = 0,
-    CardType Type = CardType.Creature, int Damage = 0, int DefenseBonus = 0)
+    CardType Type = CardType.Creature, int Damage = 0, int DefenseBonus = 0,
+    string? Effect = null)
 {
     /// <summary>Checks that the card has the numbers its type uses, and no others.</summary>
     /// <param name="file">The file naming the card, used in the error message.</param>

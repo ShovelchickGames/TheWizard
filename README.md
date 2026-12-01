@@ -1,10 +1,8 @@
 <div align="center">
 
-  <img src=".github/repo/logo/GameTitleHere.png" alt="GameTitleHere">
+  <h1>The Wizard</h1>
 
-  <br/>
-
-  ![Version](https://img.shields.io/badge/version-0.0-teal)&nbsp;
+  ![Version](https://img.shields.io/badge/version-0.1-teal)&nbsp;
   ![LICENSE](https://img.shields.io/badge/license-apache-blue)&nbsp;
   ![Platform](https://img.shields.io/badge/platform-windows-lightgrey)&nbsp;
 
@@ -17,6 +15,93 @@
 
 </h4>
 
-v1.0
-
 ---
+
+A card battle game built with MonoGame. You play Mordenhalden, an old wizard who defends the Necroforest, first against the Rats and then, if you win, against the Zombies. It is the second game in a series that follows [*The Knight*](https://github.com/ShovelchickGames/TheKnight) and builds toward a larger card RPG with deck building.
+
+## Status
+
+In development. Both battles can be played from start to finish against a computer opponent. There is no download, deck builder or saved game yet, and the manual is not written. It has been run on Windows only.
+
+## Playing
+
+With the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) installed, run this from the repository's top folder:
+
+```powershell
+dotnet run --project src
+```
+
+Click **Play**, drag a card from your hand to cast it, and click **End Turn**.
+
+### The rules in brief
+
+- Each side has 20 life, a 40-card deck, a starting hand of 7 and five slots. Who goes first is chosen at random.
+- Your Mana Well grows by 1 on each of your turns. Casting spends mana until your turn ends.
+- Drag a creature to an empty slot. A damaging spell goes onto an enemy creature; it cannot hit the opponent.
+- A new creature sleeps and cannot attack until your next turn.
+- Each creature attacks straight ahead, hitting the creature opposite or, if the slot is empty, the opponent.
+- Damage stays on a creature until it is destroyed.
+- You lose by running out of life, or by having no card to draw.
+
+A loss, or beating the Zombies, starts again at the Rats.
+
+### Controls
+
+| Action | Mouse | Keyboard | Gamepad |
+| --- | --- | --- | --- |
+| Skip the studio intro | Click | Space or Enter | Start |
+| Show the Play button early | Click the title screen | None | None |
+| Cast a card | Drag it | None | None |
+| End the turn, press a button | Click | None | None |
+| Quit | Close the window | Escape | Back |
+
+A battle needs the mouse. The window can be resized down to 1200 x 700. Escape quits at once, without asking.
+
+## Developing
+
+The game uses C# 15 on .NET 11 with MonoGame 3.8 (DesktopGL). From the top folder:
+
+```powershell
+dotnet build
+```
+
+```powershell
+dotnet test
+```
+
+The first build downloads packages from nuget.org and restores MonoGame's content tools.
+
+### Publishing
+
+Publishing makes one self-contained executable, with the .NET runtime and the game's data inside it:
+
+```powershell
+dotnet publish src -c Release -r win-x64
+```
+
+The file is written to `src/bin/Release/net11.0/win-x64/publish/TheWizard.exe`. The warning `NETSDK1244` is expected: it is about the setting that puts the game's data inside the file. The `osx-arm64` and `osx-x64` targets have not been tried for this game.
+
+## How it is put together
+
+The game is defined by the data in [`src/AppData/`](src/AppData/README.md): rules, cards, decks, text, layout, art and effects. The source code is the engine that reads it.
+
+| Path | Contents |
+| --- | --- |
+| `src/` | The game project |
+| `src/AppData/` | The data that defines the game |
+| `src/Rules/` | The card battle rules, independent of MonoGame |
+| `src/Scenes/` | The screens |
+| `tests/` | Rules and data tests |
+| `tools/` | Scripts that generate title, font and effect images (Windows, PowerShell 7) |
+| `docs/` | Development journal, lore, release notes and project documents |
+| `agents/` | Instructions for AI coding agents, routed by [`AGENT.md`](AGENT.md) |
+
+## More reading
+
+- [Release notes](docs/rn/rn0.1.md): what is in version 0.1
+- [The Making of The Wizard](docs/making-of/README.md): the development journal
+- [Lore](docs/lore/README.md): Mordenhalden, the Necroforest and Cravenwest
+
+## License
+
+[Apache License 2.0](LICENSE)

@@ -11,6 +11,8 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 003 | 2026-11-30 | [Real decks and the first spell](003-decks-and-spells.md) | The Rats and Zombies get their own decks, and the engine learns spells. |
 | 004 | 2026-11-30 | [Drag to cast](004-drag-to-cast.md) | Cards glow and are dragged into place, and new creatures sleep. |
 | 005 | 2026-11-30 | [A hundred cards](005-hundred-cards.md) | The first set grows to 100 cards and the four decks are rebuilt. |
+| 006 | 2026-11-30 | [Fireball in flight](006-fireball-in-flight.md) | Fireball leaves drifting smoke and breaks into a flash and scattering embers. |
+| 007 | 2026-11-30 | [Zap and Lightning Bolt](007-electrical-spells.md) | Two electrical spells get distinct cast and impact animations. |
 
 > Add a new row at the bottom of this table whenever you add a chapter.
 

@@ -42,3 +42,17 @@ Play them, then adjust. The Zombies are meant to be the harder second fight but 
 The owner agreed Fireball was too dear: it now costs 3, down from 4. The owner also settled Shield: when it wears off, the creature survives only if it has 1 or more defense left. This replaces the earlier rule, where damage used up the bonus first. The other damage spells keep their costs.
 
 Lance Charge, the knight card matching Fireball, then also dropped from 4 to 3.
+
+The rules file also moved to its own folder, `AppData/Rules/Rules.json`.
+
+## Update: rounded corners
+
+Cards, card backs, slots and the marks and glows around them now have slightly rounded corners, set by `corners` in `GameBoard.json`. `src/RoundedShapes.cs` draws them, making the curves at their on-screen size so they stay smooth when the window is resized.
+
+## Update: the Fireball flies
+
+Casting Fireball now sends an animated fireball from the card's place in the hand, along an arc, to its target, where it explodes. The target stays as it was until the fireball lands, and play waits for the explosion to finish. The art is original, drawn by `tools/make-effect-art.ps1`. This is a general hook: any spell card can name an `effect` file in `AppData/Effects/`, so other spells can have their own later.
+
+## Update: a new card face
+
+The owner pointed to another project of theirs for how cards should look, and the style was re-created here without copying its files: dark cards with a coloured bar and type line (teal for creatures, rose for spells), the cost beside the type, the name on up to two lines in a fixed-width font, a line saying what a spell does, and attack/defense bottom left. A creature that can attack shows a teal edge and "ATTACK"; a sleeping one is darker. Cards took a 5:7 shape and 4-pixel corners. The colours, sizes and words are in `GameBoard.json`. Slots, glows and the way the hand behaves are unchanged.
