@@ -7,6 +7,7 @@ namespace TheWizard.Tests;
 /// <summary>Checks how AppData is unpacked beside a published game.</summary>
 public class AppDataFolderTests
 {
+    /// <summary>The first unpacking creates the folder; later ones leave it alone and need no pack.</summary>
     [Fact]
     public void ThePackIsUnpackedOnlyWhenThereIsNoFolderYet()
     {
@@ -39,6 +40,7 @@ public class AppDataFolderTests
         }
     }
 
+    /// <summary>A pack that cannot be used is named in the message, and no folder is left behind.</summary>
     [Fact]
     public void AMissingOrDamagedPackIsReportedByName()
     {

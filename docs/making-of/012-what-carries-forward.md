@@ -1,0 +1,73 @@
+# 012: What carries forward
+
+- **Date:** 2026-12-01
+- **Status:** Done
+- **Area:** docs, series
+
+## The goal
+
+*The Wizard* is the second game in the series. This chapter hands over to the next one: what to take, what to settle and what to leave behind. Treat this repository as read-only reference from there.
+
+## Where the game ended
+
+Version 1.0: a studio intro, a title screen with a sound, and two card battles in a row, Mordenhalden against the Rats and then the Zombies. A 100-card set, drag to cast, spells with their own animations, a resizable window, and publishing as an executable plus a data pack.
+
+## Start the next game with
+
+1. The same repository layout: repo-wide files at the root, the project in `src/`, tests in `tests/`, scripts in `tools/`, and `docs/`.
+2. A copy of [`AGENT.md`](../../AGENT.md) and `agents/`. "Series conventions" changed during this game: publishing now makes the executable and `AppData.pak`, and the first run unpacks it.
+3. A new making-of journal from [`_TEMPLATE.md`](_TEMPLATE.md).
+
+## Engine pieces to reuse
+
+| Piece | Where | Carry it as |
+| --- | --- | --- |
+| Scene system and input | `src/Scenes/IScene.cs`, `src/WizardGame.cs` | As is. `SceneInput` now says whether the button is held, for dragging. |
+| AppData loader | `src/Data/GameData.cs` | As is. Strict JSON, errors with file and line, caches for images and sounds. |
+| Unpacking the data | `src/Data/AppDataFolder.cs`, the pack target in the `.csproj` | As is, with the new game's name. |
+| Error box and window limits | `src/Program.cs`, `src/WindowLimits.cs` | As is. Find the data only after MonoGame's `Game` is constructed, or the box does not show. |
+| Rounded shapes and text | `src/RoundedShapes.cs`, `src/UiFont.cs`, `tools/make-ui-font.ps1` | As is. |
+| Card rules | `src/Rules/` | A good base: creatures, two kinds of spell, spent mana, lasting damage, card sets and deck limits. No MonoGame dependency. |
+| Spell animations | `src/Scenes/SpellAnimation.cs`, `AppData/Effects/` | The idea of a card naming an effect file. |
+| Board screen | `src/Scenes/GameBoardScene.cs` | Reference. It is large and mixes layout, drawing, input, animation and pacing. |
+| Cards and sets | `AppData/Set/` | The format. A deck is a list of card ids and copies, held by its character. |
+
+## Settle early
+
+- **How a card effect is described.** Today a spell either damages or adds defense. A larger card game needs effects, targets and timing that data can express.
+- **A deck builder** will need somewhere to save the player's deck outside the shipped files.
+- **Updating shipped data.** An existing `AppData` folder is never touched, so a new version keeps old files until the player deletes it. A version number in the folder would let the game notice.
+- **Card balance** was only checked with the simple computer opponent playing both sides.
+- **Art size.** Most of the data is large PNG art, much of it for characters the game does not use yet.
+
+## Known limitations
+
+- No save, settings screen, way back to the title or music. Escape quits at once.
+- A battle needs a mouse.
+- The computer opponent is simple and plays spells poorly.
+- Only Windows has been tried.
+- The lore leaves open how the Rats and Zombies connect to the story, and where the Necroforest is. Most card names are proposals.
+- Several project documents are still empty templates: roadmap, FAQ, known issues, troubleshooting and notices.
+
+## Lessons
+
+- **Check before writing.** The owner added files while work was under way, and a script once overwrote two of them.
+- **Look at the screen.** Pictures from a temporary harness caught layout and font faults that tests could not. It was never kept in the repository; making it a tool is still worth doing.
+- **Commit between pieces of work,** and let one assistant finish before another edits the same files.
+- **Test the published game,** not only the build. Packaging faults only showed there.
+
+## Pictures and attachments
+
+![A battle in the finished game](../man/images/drag.png)
+
+## Verification
+
+This chapter was written from the repository and the earlier chapters.
+
+## What's next
+
+The next game in the series, in its own repository.
+
+## Update
+
+Jeffery and Grogorth the Destroyer joined the actor library. Jeffery sits in his front view, and Grogorth wears a faded olive tunic with muddy stains. Each actor has a portrait with a single white ring and transparent front and side sprites.

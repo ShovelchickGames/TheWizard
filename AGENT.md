@@ -11,7 +11,7 @@ Read this master file first, then the relevant specialist before acting. Special
 | Task | Specialist |
 | --- | --- |
 | Requirements, design, architecture, implementation planning | [Dotnet-CSharp-ArchitectureAndImplementationPlanning.agent.md](agents/Dotnet-CSharp-ArchitectureAndImplementationPlanning.agent.md) |
-| Implement features, fix defects, review code | [Dotnet-CSharp-Coding.agent.md](agents/Dotnet-CSharp-Coding.agent.agent.md) |
+| Implement features, fix defects, review code | [Dotnet-CSharp-Coding.agent.md](agents/Dotnet-CSharp-Coding.agent.md) |
 | Write tests, diagnose failures, debug | [Dotnet-CSharp-TestsAndDebugging.agent.md](agents/Dotnet-CSharp-TestsAndDebugging.agent.md) |
 | Whitespace, formatting and style-only work | [Dotnet-CSharp-CodeFormatting.agent.md](agents/Dotnet-CSharp-CodeFormatting.agent.md) |
 | Add or update C# XML comments | [Dotnet-CSharp-XmlDocumentation.agent.md](agents/Dotnet-CSharp-XmlDocumentation.agent.md) |
@@ -26,7 +26,7 @@ The root README specialist owns only the repository-root `README.md`; use the Te
 
 ## MonoGame framework routing
 
-For projects using MonoGame, load the relevant general specialist for the task and [Agent-MonoGame-Core.md](agents/Agent-MonoGame-Core.md) for framework-wide context. Load only the additional MonoGame modules needed for the requested work. MonoGame modules supply framework-specific rules within the selected general specialist’s scope. When multiple modules are loaded, apply each rule from its owning module; do not repeat discovery or verification solely because another module is active.
+For projects using MonoGame, load the relevant general specialist for the task and [MonoGame-Core.agent.md](agents/MonoGame-Core.agent.md) for framework-wide context. Load only the additional MonoGame modules needed for the requested work. MonoGame modules supply framework-specific rules within the selected general specialist’s scope. When multiple modules are loaded, apply each rule from its owning module; do not repeat discovery or verification solely because another module is active.
 
 | MonoGame concern | Specialist |
 | --- | --- |

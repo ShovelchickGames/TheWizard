@@ -14,6 +14,7 @@ internal static class WindowLimits
 {
     private const string Sdl = "SDL2";
 
+    /// <summary>Arranges for SDL to be found under whichever name this system uses.</summary>
     static WindowLimits() => NativeLibrary.SetDllImportResolver(typeof(WindowLimits).Assembly, Resolve);
 
     /// <summary>Stops the player making the window smaller than a size.</summary>
@@ -49,9 +50,19 @@ internal static class WindowLimits
         return NativeLibrary.TryLoad(file, assembly, path, out IntPtr library) ? library : IntPtr.Zero;
     }
 
+    /// <summary>SDL's smallest window size.</summary>
+    /// <param name="window">The SDL window.</param>
+    /// <param name="minWidth">The least width in pixels.</param>
+    /// <param name="minHeight">The least height in pixels.</param>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_SetWindowMinimumSize(IntPtr window, int minWidth, int minHeight);
 
+    /// <summary>SDL's message box with an OK button.</summary>
+    /// <param name="flags">Which icon to show.</param>
+    /// <param name="title">The box's title.</param>
+    /// <param name="message">The words in the box.</param>
+    /// <param name="window">The window that owns it, or zero for none.</param>
+    /// <returns>Zero if the box was shown.</returns>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern int SDL_ShowSimpleMessageBox(
         uint flags,

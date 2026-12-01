@@ -11,7 +11,8 @@ namespace TheWizard.Scenes;
 
 /// <summary>
 /// The game board: the opponent on the top half and the player on the bottom. The rules live in
-/// <see cref="Match"/>; this scene shows it, takes the player's clicks and paces the computer.
+/// <see cref="Match"/>; this scene shows it with its animations, takes the player's drags and clicks, paces the
+/// computer and moves on from one battle to the next.
 /// </summary>
 internal sealed class GameBoardScene : IScene
 {

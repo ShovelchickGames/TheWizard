@@ -7,6 +7,7 @@ The folder is copied beside the executable on every build. Publishing zips it in
 | File or folder | What it defines |
 | --- | --- |
 | `Actor/` | Heroes, villains and other named characters, one folder each. `Mordenhalden` is the player. `SirRoderick` is not in this game; his data is kept. |
+| `Boss/`, and the other folders in `Actor/` | Dormant: kept for later and not read by the game. |
 | `Mob/` | Mobs. Those listed in `Match.json` are fought. |
 | `Game.json` | Window title, starting size and the smallest size it can be resized to. |
 | `Rules/Rules.json` | The numbers and choices that make up the card battle rules. |

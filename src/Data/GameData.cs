@@ -130,6 +130,7 @@ internal sealed class GameData(string root) : IDisposable
     /// <param name="device">The graphics device to load it on.</param>
     /// <param name="file">The path inside AppData.</param>
     /// <returns>The texture, which this loader disposes.</returns>
+    /// <exception cref="InvalidDataException">The file is not an image the game can read.</exception>
     public Texture2D LoadTexture(GraphicsDevice device, string file)
     {
         if (!_textures.TryGetValue(file, out Texture2D? texture))

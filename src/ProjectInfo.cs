@@ -10,6 +10,7 @@
 
 namespace TheWizard;
 
+/// <summary>Holds the project's name, address, licence and version, in the comments above.</summary>
 internal class ProjectInfo
 {
     // This class is only used for informational purposes.

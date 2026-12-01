@@ -9,7 +9,8 @@ using TheWizard.Scenes;
 namespace TheWizard;
 
 /// <summary>
-/// The main game class: owns the graphics device manager and the current scene, and drives the game loop.
+/// The main game class: finds the AppData folder, owns the graphics device manager and the current scene,
+/// and drives the game loop.
 /// </summary>
 public class WizardGame : Game
 {

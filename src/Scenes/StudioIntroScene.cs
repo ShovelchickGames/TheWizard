@@ -8,7 +8,7 @@ using TheWizard.Data;
 
 namespace TheWizard.Scenes;
 
-/// <summary>Plays the studio intro, holds its last frame, fades out, then moves to the title.</summary>
+/// <summary>Plays the studio intro, holds its last frame, fades out, then moves to the title. A click or skip goes there at once.</summary>
 internal sealed class StudioIntroScene : IScene
 {
     private readonly GraphicsDevice _device;

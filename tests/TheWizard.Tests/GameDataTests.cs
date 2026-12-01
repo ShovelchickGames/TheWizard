@@ -9,6 +9,7 @@ public class GameDataTests
 {
     private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "AppData");
 
+    /// <summary>Every settings file loads, and the images and sounds they name are there.</summary>
     [Fact]
     public void ShippedFilesLoadAndTheirAssetsExist()
     {

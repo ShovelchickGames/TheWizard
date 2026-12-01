@@ -57,6 +57,8 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
     }
 
     /// <summary>Where the projectile is at a time in its flight: gathering speed along an arc.</summary>
+    /// <param name="time">Seconds since the spell was cast.</param>
+    /// <returns>The point in design pixels.</returns>
     private Vector2 Position(float time)
     {
         float part = Math.Clamp(time / effect.FlightSeconds, 0, 1);
@@ -65,6 +67,7 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
     }
 
     /// <summary>Draws the trail, including smoke left behind after the projectile hits.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
     private void DrawTrail(SpriteBatch sprites)
     {
         if (effect.Trail is not { SpacingSeconds: > 0 } trail)
@@ -86,6 +89,7 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
     }
 
     /// <summary>Draws the projectile at the head of the trail.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
     private void DrawFlight(SpriteBatch sprites)
     {
         if (effect.Projectile is not { } ball)
@@ -104,6 +108,7 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
     }
 
     /// <summary>Draws the bursts and flying sparks at the target.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
     private void DrawExplosion(SpriteBatch sprites)
     {
         float since = _time - effect.FlightSeconds;
@@ -141,6 +146,9 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
     }
 
     /// <summary>Draws a traveling charge or a full-length strike, with a discharge at impact.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="pixel">A white pixel texture to draw lines with.</param>
+    /// <param name="arc">How the discharge looks.</param>
     private void DrawElectricArc(SpriteBatch sprites, Texture2D pixel, ElectricArcStyle arc)
     {
         float afterImpact = Impacted ? (_time - effect.FlightSeconds) / effect.ExplosionSeconds : 0;
@@ -169,6 +177,14 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
     }
 
     /// <summary>Draws a jagged line with both endpoints locked in place.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="pixel">A white pixel texture to draw lines with.</param>
+    /// <param name="start">One end.</param>
+    /// <param name="end">The other end.</param>
+    /// <param name="arc">How the discharge looks.</param>
+    /// <param name="random">The source of the jagged shape.</param>
+    /// <param name="opacity">How solid the line is, from 0 to 1.</param>
+    /// <param name="branchDepth">How many levels of side branches it may grow.</param>
     private static void DrawJaggedLine(SpriteBatch sprites, Texture2D pixel, Vector2 start, Vector2 end,
         ElectricArcStyle arc, Random random, float opacity, int branchDepth)
     {
@@ -203,7 +219,13 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
         }
     }
 
-    /// <summary>Draws a glowing stroke using the board's pixel texture.</summary>
+    /// <summary>Draws a glowing stroke using a pixel texture.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="pixel">A white pixel texture to draw lines with.</param>
+    /// <param name="start">One end.</param>
+    /// <param name="end">The other end.</param>
+    /// <param name="arc">The colours and width.</param>
+    /// <param name="opacity">How solid the stroke is, from 0 to 1.</param>
     private static void DrawArcSegment(SpriteBatch sprites, Texture2D pixel, Vector2 start, Vector2 end,
         ElectricArcStyle arc, float opacity)
     {
@@ -220,6 +242,12 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
     }
 
     /// <summary>Draws an image centred on a point.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="file">The image's path inside AppData.</param>
+    /// <param name="centre">The point to centre on.</param>
+    /// <param name="width">The width to draw at.</param>
+    /// <param name="degrees">The clockwise turn.</param>
+    /// <param name="opacity">How solid it is, from 0 to 1.</param>
     private void Sprite(
         SpriteBatch sprites, string file, Vector2 centre, float width, float degrees, float opacity)
     {

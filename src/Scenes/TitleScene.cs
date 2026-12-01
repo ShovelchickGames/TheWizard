@@ -8,7 +8,10 @@ using TheWizard.Data;
 
 namespace TheWizard.Scenes;
 
-/// <summary>The game title, one word centred above another, followed after a pause by the Play button.</summary>
+/// <summary>
+/// The game title, one word centred above another, with a sound as it appears. The Play button follows
+/// after a pause, or at once on a click.
+/// </summary>
 internal sealed class TitleScene : IScene
 {
     private readonly GraphicsDevice _device;

@@ -23,7 +23,9 @@ A card battle game built with MonoGame. You play Mordenhalden, an old wizard who
 
 ## Status
 
-Version 1.0. Both battles can be played from start to finish against a computer opponent. There is no download, deck builder or saved game yet, and the manual is not written. It has been run on Windows only.
+Version 1.0. Both battles can be played from start to finish against a computer opponent. There is no download, deck builder or saved game yet. It has been run on Windows only. The [manual](docs/man/README.md) explains how to play.
+
+![A battle against the Rats, dragging a creature onto the board](docs/man/images/drag.png)
 
 ## Playing
 
@@ -45,7 +47,7 @@ Click **Play**, drag a card from your hand to cast it, and click **End Turn**.
 - Damage stays on a creature until it is destroyed.
 - You lose by running out of life, or by having no card to draw.
 
-A loss, or beating the Zombies, starts again at the Rats.
+A loss, or beating the Zombies, starts again at the Rats. The [manual](docs/man/README.md) has the full rules.
 
 ### Controls
 
@@ -94,12 +96,13 @@ The game is defined by the data in [`src/AppData/`](src/AppData/README.md): rule
 | `src/Rules/` | The card battle rules, independent of MonoGame |
 | `src/Scenes/` | The screens |
 | `tests/` | Rules and data tests |
-| `tools/` | Scripts that generate title, font and effect images (Windows, PowerShell 7) |
+| `tools/` | Scripts that generate the title, font, sleep and effect images (Windows, PowerShell 7) |
 | `docs/` | Development journal, lore, release notes and project documents |
 | `agents/` | Instructions for AI coding agents, routed by [`AGENT.md`](AGENT.md) |
 
 ## More reading
 
+- [Manual](docs/man/README.md): how to play
 - [Release notes](docs/rn/rn1.0.md): what is in version 1.0
 - [The Making of The Wizard](docs/making-of/README.md): the development journal
 - [Lore](docs/lore/README.md): Mordenhalden, the Necroforest and Cravenwest

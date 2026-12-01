@@ -10,6 +10,12 @@
 | Second battle | Canon | Having won, Mordenhalden fights the Zombies. |
 | Afterwards | Open | What follows, and whether Shagobeth appears. |
 
+## Where the first game ends
+
+**Canon.** The game ends with the second battle: after the Zombies, or after a defeat, play starts again with the Rats. No ending is told.
+
+**Open,** for a later game: what Mordenhalden learns from the two battles, when Shagobeth and the Lich Queen first appear, and whether Cravenwest is part of the same story.
+
 ## The first set
 
 **Canon.** The Wizard set has 100 cards, in four groups. The cards and their numbers are in [`TheWizard.json`](../../src/AppData/Set/TheWizard.json).

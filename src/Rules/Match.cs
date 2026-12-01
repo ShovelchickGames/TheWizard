@@ -143,7 +143,8 @@ internal sealed record SpellResult(
 
 /// <summary>
 /// A game between the two sides. Each turn the well rises and a card is drawn, the current side
-/// casts cards, then its cards attack one at a time from the first slot to the last.
+/// casts creatures and spells, then its creatures attack one at a time from the first slot to the last.
+/// The numbers and choices come from <see cref="GameRules"/>.
 /// </summary>
 internal sealed class Match
 {

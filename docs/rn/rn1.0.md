@@ -13,11 +13,12 @@ The first playable version of *The Wizard*, a card battle game and the second in
 - **Mana that is spent.** Each cast uses mana until your turn ends.
 - **A random first turn.**
 - **A resizable window.**
+- **Sound** as the title appears and when Zap and Lightning Bolt hit.
 - **Editable game data.** The game comes as `TheWizard.exe` and `AppData.pak`; keep them together. When first run, it unpacks an `AppData` folder beside itself. Delete that folder after updating the game to get the new data.
 
 ## How to play
 
-Click **Play**, drag cards from your hand onto the board, and click **End Turn**. A damaging spell is dragged onto an enemy creature. The [repository front page](../../README.md#the-rules-in-brief) has the rules in brief.
+Click **Play**, drag cards from your hand onto the board, and click **End Turn**. A damaging spell is dragged onto an enemy creature. The [manual](../man/README.md) has the controls and all the rules.
 
 ## Things to know
 
@@ -27,5 +28,5 @@ Click **Play**, drag cards from your hand onto the board, and click **End Turn**
 - There is no deck builder yet; decks are fixed.
 - Sir Roderick is not in this game. His deck and the knight cards are ready for a later time.
 - Card balance is rough. It has been checked only with computer-against-computer games.
-- The manual is not written yet.
+- There is no music and no sound settings.
 - It has been run on Windows only.

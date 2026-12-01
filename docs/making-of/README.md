@@ -17,6 +17,7 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 009 | 2026-12-01 | [Data you can edit](009-appdata-export.md) | The published game writes its data out beside itself. |
 | 010 | 2026-12-01 | [A clunk for the title](010-title-clunk.md) | A short impact plays as the title appears. |
 | 011 | 2026-12-01 | [The data moves out of the executable](011-appdata-pack.md) | The data ships as `AppData.pak` beside the game. |
+| 012 | 2026-12-01 | [What carries forward](012-what-carries-forward.md) | The handoff to the next game: what to reuse, settle and leave behind. |
 
 > Add a new row at the bottom of this table whenever you add a chapter.
 

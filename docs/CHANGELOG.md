@@ -19,6 +19,8 @@
 - Click to skip the studio intro, and to show the Play button early.
 - The game's data is published as `AppData.pak` beside the executable, unpacked to an editable `AppData/` folder when first run.
 - An error box naming the file, and the line where possible, when something fails to load.
+- Sounds for the title screen and for Zap and Lightning Bolt.
+- A player's manual in `docs/man/`.
 - World-building documents in `docs/lore/` and a development journal in `docs/making-of/`.
 
 ### Changed from *The Knight*
@@ -31,10 +33,10 @@
 
 ### Known limitations
 
-- No sound, deck builder, saved games or way back to the title.
+- No music, sound settings, deck builder, saved games or way back to the title.
 - A battle needs a mouse.
 - Card balance has been checked only with computer-against-computer games, and the computer plays spells simply.
-- The manual and several project documents are not written yet.
+- Several project documents are not written yet.
 - Run on Windows only; no macOS build has been tried.
 
 ---

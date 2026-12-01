@@ -6,6 +6,7 @@ namespace TheWizard.Tests;
 /// <summary>Checks that a bad data file is reported so that it can be found and fixed.</summary>
 public class LoadErrorTests
 {
+    /// <summary>Badly written JSON is reported with the file and a line counted from one.</summary>
     [Fact]
     public void ABadFileIsNamedWithItsLine()
     {

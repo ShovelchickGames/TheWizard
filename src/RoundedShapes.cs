@@ -54,6 +54,9 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
     }
 
     /// <summary>Draws a plain rectangle, skipping an empty one.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="area">The rectangle.</param>
+    /// <param name="color">The fill colour.</param>
     private void Strip(SpriteBatch sprites, Rectangle area, Color color)
     {
         if (area.Width <= 0 || area.Height <= 0)
@@ -69,6 +72,11 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
     }
 
     /// <summary>Draws the four corners from one quarter circle, mirrored as needed.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="area">The rounded rectangle.</param>
+    /// <param name="radius">The corner radius.</param>
+    /// <param name="width">The line width; the radius itself gives a solid corner.</param>
+    /// <param name="color">The colour.</param>
     private void Corners(SpriteBatch sprites, Rectangle area, int radius, int width, Color color)
     {
         if (radius <= 0)
@@ -91,6 +99,7 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
     /// <summary>Gets the top left quarter of a circle or ring, making it the first time.</summary>
     /// <param name="radius">The outer radius in screen pixels.</param>
     /// <param name="width">The line width in screen pixels.</param>
+    /// <returns>The image, which this object disposes.</returns>
     private Texture2D Corner(int radius, int width)
     {
         if (_corners.TryGetValue((radius, width), out Texture2D? texture))

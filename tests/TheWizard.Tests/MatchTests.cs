@@ -264,6 +264,8 @@ public class MatchTests
     }
 
     /// <summary>A defensive spell lasts until its caster's next turn; a creature then needs 1 defense left.</summary>
+    /// <param name="defense">The shielded creature's printed defense.</param>
+    /// <param name="left">The defense expected once the shield ends; 0 if the creature dies.</param>
     [Theory]
     [InlineData(4, 1)]
     [InlineData(3, 0)]

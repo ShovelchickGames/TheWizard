@@ -18,6 +18,10 @@
 
 **Open.** Who or what raised them.
 
+## Shipped depiction
+
+What the game shows, which is not yet backstory. The Rats' portrait and the Zombies' portrait are in [`Mob/`](../../src/AppData/Mob/). Their decks hold creatures only, ten kinds each, such as the Rat King and the Zombie Colossus (see the [card names](story-and-cards.md#the-first-set)). Mordenhalden meets them by conjuring creatures and by casting Zap, Fireball and Lightning Bolt.
+
 ## Proposed connections
 
 Not approved. Each would tie the two battles to the premise in a different way.
