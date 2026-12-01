@@ -15,6 +15,7 @@ public class WizardGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
     private readonly GameData _data = new(Path.Combine(AppContext.BaseDirectory, "AppData"));
+    private readonly GameSettings _settings;
     private readonly InputSettings _input;
     private IScene? _scene;
     private bool _skipWasDown;
@@ -23,16 +24,24 @@ public class WizardGame : Game
     /// <summary>Reads the window and input settings.</summary>
     public WizardGame()
     {
-        GameSettings settings = _data.Load<GameSettings>("Game.json");
+        _settings = _data.Load<GameSettings>("Game.json");
         _input = _data.Load<InputSettings>("Input.json");
         _graphics = new GraphicsDeviceManager(this)
         {
-            PreferredBackBufferWidth = settings.WindowWidth,
-            PreferredBackBufferHeight = settings.WindowHeight,
+            PreferredBackBufferWidth = _settings.WindowWidth,
+            PreferredBackBufferHeight = _settings.WindowHeight,
         };
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
-        Window.Title = settings.WindowTitle;
+        Window.Title = _settings.WindowTitle;
+        Window.AllowUserResizing = true;
+    }
+
+    /// <inheritdoc/>
+    protected override void Initialize()
+    {
+        WindowLimits.SetMinimumSize(Window.Handle, _settings.MinWindowWidth, _settings.MinWindowHeight);
+        base.Initialize();
     }
 
     /// <inheritdoc/>
@@ -69,7 +78,7 @@ public class WizardGame : Game
         if (_scene is { } scene && IsActive)
         {
             IScene next = scene.Update(gameTime.ElapsedGameTime,
-                new SceneInput(skipDown && !_skipWasDown, mouse.Position, clickDown && !_clickWasDown));
+                new SceneInput(skipDown && !_skipWasDown, mouse.Position, clickDown && !_clickWasDown, clickDown));
             if (next != scene)
             {
                 scene.Dispose();

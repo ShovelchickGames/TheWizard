@@ -31,6 +31,7 @@ internal sealed class PlayerState
         Slots = new CardDefinition?[rules.BoardSlots];
         CastThisTurn = new bool[rules.BoardSlots];
         Damage = new int[rules.BoardSlots];
+        Bonus = new int[rules.BoardSlots];
     }
 
     /// <summary>Life points left. A side with none has lost.</summary>
@@ -60,10 +61,13 @@ internal sealed class PlayerState
     /// <summary>The damage on the card in each slot.</summary>
     internal int[] Damage { get; }
 
+    /// <summary>The defense a spell has added to the card in each slot, until this side's next turn.</summary>
+    internal int[] Bonus { get; }
+
     /// <summary>The damage it would now take to destroy the card in a slot.</summary>
     /// <param name="slot">The slot, counted from zero.</param>
-    /// <returns>The card's defense less its damage, or zero if the slot is empty.</returns>
-    public int DefenseAt(int slot) => Slots[slot] is { } card ? card.Defense - Damage[slot] : 0;
+    /// <returns>The card's defense, less its damage, plus any bonus; zero if the slot is empty.</returns>
+    public int DefenseAt(int slot) => Slots[slot] is { } card ? card.Defense - Damage[slot] + Bonus[slot] : 0;
 
     /// <summary>Looks at one slot on the board.</summary>
     /// <param name="slot">The slot, counted from zero.</param>
@@ -103,6 +107,10 @@ internal sealed class PlayerState
         return card;
     }
 
+    /// <summary>Puts a card that never reached the board, such as a spell, on the discard pile.</summary>
+    /// <param name="card">The card.</param>
+    internal void AddToDiscard(CardDefinition card) => _discard.Add(card);
+
     /// <summary>Moves the card in a slot to the discard pile.</summary>
     /// <param name="slot">A slot that holds a card.</param>
     internal void DiscardFromSlot(int slot)
@@ -110,6 +118,7 @@ internal sealed class PlayerState
         _discard.Add(Slots[slot]!);
         Slots[slot] = null;
         Damage[slot] = 0;
+        Bonus[slot] = 0;
     }
 }
 
@@ -121,6 +130,16 @@ internal sealed class PlayerState
 /// <param name="BlockerDestroyed">True if the attack sent the blocker to the discard pile.</param>
 internal sealed record AttackResult(
     Side Attacker, int Slot, CardDefinition Card, CardDefinition? Blocker, bool BlockerDestroyed);
+
+/// <summary>A spell, as resolved.</summary>
+/// <param name="Caster">The side that cast it.</param>
+/// <param name="TargetSide">The side of the creature it was cast on.</param>
+/// <param name="Slot">That creature's slot, counted from zero.</param>
+/// <param name="Spell">The spell.</param>
+/// <param name="Target">The creature.</param>
+/// <param name="Destroyed">True if it sent the creature to the discard pile.</param>
+internal sealed record SpellResult(
+    Side Caster, Side TargetSide, int Slot, CardDefinition Spell, CardDefinition Target, bool Destroyed);
 
 /// <summary>
 /// A game between the two sides. Each turn the well rises and a card is drawn, the current side
@@ -186,37 +205,114 @@ internal sealed class Match
     /// <returns>The other side.</returns>
     public static Side Other(Side side) => side == Side.Player ? Side.Opponent : Side.Player;
 
-    /// <summary>Checks whether the current side may cast a card from its hand into some slot.</summary>
+    /// <summary>The spell cast by the latest <see cref="Cast"/>, or <see langword="null"/> if it was a creature.</summary>
+    public SpellResult? LastSpell { get; private set; }
+
+    /// <summary>Finds whose slots a card in the current side's hand is played on.</summary>
+    /// <param name="handIndex">The card's position in the hand.</param>
+    /// <returns>The opponent for a damaging spell; otherwise the current side.</returns>
+    public Side TargetSide(int handIndex) =>
+        this[Current].Hand[handIndex] is { Type: CardType.Spell, Damage: > 0 } ? Other(Current) : Current;
+
+    /// <summary>Checks whether the current side may cast a card from its hand now.</summary>
     /// <param name="handIndex">The card's position in the hand.</param>
     /// <returns><see langword="true"/> if the card can be cast now; otherwise, <see langword="false"/>.</returns>
     public bool CanCast(int handIndex)
     {
         PlayerState side = this[Current];
-        return Phase == TurnPhase.Play
-            && handIndex >= 0 && handIndex < side.Hand.Count
-            && side.Hand[handIndex].Cost <= side.Mana
-            && Array.IndexOf(side.Slots, null) >= 0;
+        if (Phase != TurnPhase.Play || handIndex < 0 || handIndex >= side.Hand.Count
+            || side.Hand[handIndex].Cost > side.Mana)
+        {
+            return false;
+        }
+
+        // A creature needs room; a spell needs something to hit.
+        return side.Hand[handIndex].Type == CardType.Creature
+            ? Array.IndexOf(side.Slots, null) >= 0
+            : Array.Exists(this[TargetSide(handIndex)].Slots, card => card is not null);
     }
 
-    /// <summary>Casts a card from the current side's hand into an empty slot.</summary>
+    /// <summary>Checks whether the current side may cast a card from its hand at a particular slot.</summary>
     /// <param name="handIndex">The card's position in the hand.</param>
-    /// <param name="slot">The slot to fill, counted from zero.</param>
+    /// <param name="slot">The slot, as for <see cref="Cast"/>.</param>
+    /// <returns><see langword="true"/> if <see cref="Cast"/> would succeed.</returns>
+    public bool CanCastAt(int handIndex, int slot)
+    {
+        if (!CanCast(handIndex) || slot < 0 || slot >= Rules.BoardSlots)
+            return false;
+
+        return this[Current].Hand[handIndex].Type == CardType.Spell
+            ? this[TargetSide(handIndex)].Slots[slot] is not null
+            : this[Current].Slots[slot] is null;
+    }
+
+    /// <summary>Checks whether a creature is waiting out the turn it was cast.</summary>
+    /// <param name="side">The side the slot belongs to.</param>
+    /// <param name="slot">The slot, counted from zero.</param>
+    /// <returns>True until that turn ends, if new cards cannot attack.</returns>
+    public bool IsAsleep(Side side, int slot) =>
+        side == Current && Phase != TurnPhase.Over && !Rules.NewCardsCanAttack
+        && this[side].Slots[slot] is not null && this[side].CastThisTurn[slot];
+
+    /// <summary>Casts a card from the current side's hand.</summary>
+    /// <param name="handIndex">The card's position in the hand.</param>
+    /// <param name="slot">
+    /// Counted from zero: for a creature, the empty slot to fill; for a spell, the slot of the creature it is
+    /// cast on, which belongs to <see cref="TargetSide"/>.
+    /// </param>
     /// <returns><see langword="false"/>, changing nothing, if the rules do not allow it.</returns>
     public bool Cast(int handIndex, int slot)
     {
-        PlayerState side = this[Current];
-        if (!CanCast(handIndex) || slot < 0 || slot >= Rules.BoardSlots || side.Slots[slot] is not null)
+        if (!CanCastAt(handIndex, slot))
             return false;
 
-        CardDefinition card = side.TakeFromHand(handIndex);
-        side.Slots[slot] = card;
-        side.CastThisTurn[slot] = true;
+        PlayerState side = this[Current];
+        Side targetSide = TargetSide(handIndex);
+        CardDefinition card = side.Hand[handIndex];
+        bool spell = card.Type == CardType.Spell;
+        side.TakeFromHand(handIndex);
         if (Rules.CastingSpendsMana)
             side.Mana -= card.Cost;
+
+        if (spell)
+        {
+            PlayerState owner = this[targetSide];
+            CardDefinition target = owner.Slots[slot]!;
+            bool destroyed = false;
+            if (card.Damage > 0)
+                destroyed = Hit(owner, slot, card.Damage);
+            else
+                owner.Bonus[slot] += card.DefenseBonus;
+            side.AddToDiscard(card);
+            LastSpell = new SpellResult(Current, targetSide, slot, card, target, destroyed);
+        }
+        else
+        {
+            side.Slots[slot] = card;
+            side.CastThisTurn[slot] = true;
+            LastSpell = null;
+        }
 
         return true;
     }
 
+    /// <summary>Damages the creature in a slot.</summary>
+    /// <param name="owner">The side the creature belongs to.</param>
+    /// <param name="slot">A slot that holds a creature.</param>
+    /// <param name="damage">The damage done.</param>
+    /// <returns>True if the creature was destroyed.</returns>
+    private bool Hit(PlayerState owner, int slot, int damage)
+    {
+        if (damage >= owner.DefenseAt(slot))
+        {
+            owner.DiscardFromSlot(slot);
+            return true;
+        }
+
+        if (Rules.DamageCarriesOver)
+            owner.Damage[slot] += damage;
+        return false;
+    }
     /// <summary>Ends the current side's casting. Does nothing outside the play phase.</summary>
     public void BeginBattle()
     {
@@ -255,15 +351,10 @@ internal sealed class Match
                 if (defender.Life <= 0)
                     End(winner: Current);
             }
-            else if (card.Attack >= defender.DefenseAt(slot))
+            else
             {
                 // The blocker takes all the damage, even any beyond what destroys it.
-                defender.DiscardFromSlot(slot);
-                destroyed = true;
-            }
-            else if (Rules.DamageCarriesOver)
-            {
-                defender.Damage[slot] += card.Attack;
+                destroyed = Hit(defender, slot, card.Attack);
             }
 
             return new AttackResult(Current, slot, card, blocker, destroyed);
@@ -283,6 +374,7 @@ internal sealed class Match
         side.ManaWell = side.ManaWell == 0 ? Rules.ManaWellStart : side.ManaWell + Rules.ManaWellIncrease;
         side.Mana = side.ManaWell;
         Array.Clear(side.CastThisTurn);
+        EndBonuses(side);
         Phase = TurnPhase.Play;
 
         if (_turnsStarted++ == 0 && !Rules.FirstSideDrawsOnFirstTurn)
@@ -296,6 +388,24 @@ internal sealed class Match
                 End(winner: Other(Current));
                 return;
             }
+        }
+    }
+
+    // Defense bonuses last until their side's next turn.
+    /// <summary>
+    /// Removes a side's defense bonuses, discarding any creature that then has less than 1 defense left.
+    /// </summary>
+    /// <param name="side">The side whose turn is starting.</param>
+    private void EndBonuses(PlayerState side)
+    {
+        for (int slot = 0; slot < Rules.BoardSlots; slot++)
+        {
+            if (side.Bonus[slot] == 0)
+                continue;
+
+            side.Bonus[slot] = 0;
+            if (side.DefenseAt(slot) < 1)
+                side.DiscardFromSlot(slot);
         }
     }
 

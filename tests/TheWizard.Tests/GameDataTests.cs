@@ -31,6 +31,7 @@ public class GameDataTests
             match.Player.Portrait,
             .. match.Opponents.Select(opponent => opponent.Portrait),
             .. font.Atlases.Select(atlas => atlas.Image),
+            .. board.Style.Sleep.Pieces.Select(piece => piece.Image),
         ];
         Assert.All(images, image => Assert.True(File.Exists(Path.Combine(Root, image)), image));
     }

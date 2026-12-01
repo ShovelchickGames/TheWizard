@@ -27,9 +27,14 @@ internal sealed class GameBoardScene : IScene
     private MatchSettings _setup;
     private OpponentBehavior _behavior;
     private Match _match;
-    private int? _selected;
+    private int? _dragged;
+    private Point _grab;
+    private Point _pointer;
+    // For each slot, how far its sleep icon has faded in, and how long it has been showing.
+    private readonly Dictionary<(Side Side, int Slot), (float Level, float Age)> _sleepers = [];
     private string? _notice;
     private AttackResult? _attack;
+    private SpellResult? _spell;
     private TimeSpan _wait;
 
     /// <summary>Loads the board and starts a new game.</summary>
@@ -69,9 +74,11 @@ internal sealed class GameBoardScene : IScene
 
         _behavior = _data.LoadBehavior(opponent);
         _match = new Match(rules, _data.LoadDeck(_setup.Player, rules), _data.LoadDeck(opponent, rules), _random);
-        _selected = null;
+        _sleepers.Clear();
+        _dragged = null;
         _notice = null;
         _attack = null;
+        _spell = null;
         _wait = TimeSpan.Zero;
     }
 
@@ -87,10 +94,11 @@ internal sealed class GameBoardScene : IScene
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
-        Point pointer = ToDesign(input.Pointer);
+        _pointer = ToDesign(input.Pointer);
+        FadeSleepers((float)elapsed.TotalSeconds);
         if (_match.Phase == TurnPhase.Over)
         {
-            if (input.Clicked && Layout.PlayAgainButton.Bounds.Contains(pointer))
+            if (input.Clicked && Layout.PlayAgainButton.Bounds.Contains(_pointer))
             {
                 _campaign.Finish(_match.Winner!.Value);
                 StartMatch();
@@ -98,8 +106,15 @@ internal sealed class GameBoardScene : IScene
         }
         else if (PlayersMove)
         {
-            if (input.Clicked)
-                Click(pointer);
+            if (_dragged is { } hand)
+            {
+                if (!input.Held)
+                    Drop(hand);
+            }
+            else if (input.Clicked)
+            {
+                Press();
+            }
         }
         else
         {
@@ -109,54 +124,79 @@ internal sealed class GameBoardScene : IScene
         return this;
     }
 
-    /// <summary>Handles the player's click on the End Turn button, a card in hand or an empty slot.</summary>
-    /// <param name="pointer">The click position in design pixels.</param>
-    private void Click(Point pointer)
+    /// <summary>Handles the button going down on the End Turn button or a card in hand.</summary>
+    private void Press()
     {
         _attack = null;
+        _spell = null;
         _notice = null;
         PlayerState player = _match[Side.Player];
 
-        if (Layout.EndTurnButton.Bounds.Contains(pointer))
+        if (Layout.EndTurnButton.Bounds.Contains(_pointer))
         {
-            _selected = null;
             _wait = TimeSpan.Zero;
             _match.BeginBattle();
             return;
         }
 
-        // Later cards overlap earlier ones, so look from the right.
-        for (int i = player.Hand.Count - 1; i >= 0; i--)
-        {
-            if (!HandBounds(i, player.Hand.Count).Contains(pointer))
-                continue;
-
-            CardDefinition card = player.Hand[i];
-            if (_match.CanCast(i))
-            {
-                _selected = _selected == i ? null : i;
-            }
-            else
-            {
-                _selected = null;
-                _notice = card.Cost > player.Mana
-                    ? Fill(_settings.Text.TooExpensive, ("card", card.Name), ("cost", card.Cost))
-                    : _settings.Text.BoardFull;
-            }
-
+        if (HandCardAt(_pointer) is not { } i)
             return;
-        }
 
-        if (_selected is { } hand)
+        CardDefinition card = player.Hand[i];
+        if (_match.CanCast(i))
         {
-            for (int slot = 0; slot < _match.Rules.BoardSlots; slot++)
-            {
-                if (SlotBounds(Side.Player, slot).Contains(pointer) && _match.Cast(hand, slot))
-                    _selected = null;
-            }
+            _dragged = i;
+            _grab = _pointer - HandBounds(i, player.Hand.Count).Location;
+        }
+        else
+        {
+            _notice = card.Cost > player.Mana
+                ? Fill(_settings.Text.TooExpensive, ("card", card.Name), ("cost", card.Cost))
+                : card.Type == CardType.Spell
+                    ? Fill(card.Damage > 0 ? _settings.Text.NoTarget : _settings.Text.NoAlly, ("card", card.Name))
+                : _settings.Text.BoardFull;
         }
     }
 
+    /// <summary>Casts the dragged card if it was let go over a valid slot; otherwise it returns to the hand.</summary>
+    /// <param name="hand">The card's position in the hand.</param>
+    private void Drop(int hand)
+    {
+        if (TargetSlot(hand) is { } slot && _match.Cast(hand, slot))
+            _spell = _match.LastSpell;
+        _dragged = null;
+    }
+
+    /// <summary>Finds the slot under the pointer that can take a card.</summary>
+    /// <param name="hand">The card's position in the hand.</param>
+    /// <returns>The slot, or <see langword="null"/> if the pointer is not over a valid one.</returns>
+    private int? TargetSlot(int hand)
+    {
+        Side row = _match.TargetSide(hand);
+        for (int slot = 0; slot < _match.Rules.BoardSlots; slot++)
+        {
+            if (SlotBounds(row, slot).Contains(_pointer))
+                return _match.CanCastAt(hand, slot) ? slot : null;
+        }
+
+        return null;
+    }
+
+    /// <summary>Finds the card in the player's hand at a point.</summary>
+    /// <param name="point">The point in design pixels.</param>
+    /// <returns>The card's position in the hand, or <see langword="null"/> if there is none there.</returns>
+    private int? HandCardAt(Point point)
+    {
+        int count = _match[Side.Player].Hand.Count;
+        // Later cards overlap earlier ones, so look from the right.
+        for (int i = count - 1; i >= 0; i--)
+        {
+            if (HandBounds(i, count).Contains(point))
+                return i;
+        }
+
+        return null;
+    }
     /// <summary>Runs the battle and the computer's turn one visible step at a time.</summary>
     /// <param name="elapsed">Time since the previous update.</param>
     private void Pace(TimeSpan elapsed)
@@ -168,6 +208,7 @@ internal sealed class GameBoardScene : IScene
             return;
 
         _wait = TimeSpan.Zero;
+        _spell = null;
         if (_match.Phase == TurnPhase.Battle)
         {
             _attack = _match.StepBattle();
@@ -175,8 +216,8 @@ internal sealed class GameBoardScene : IScene
         else
         {
             _attack = null;
-            if (SimpleOpponent.ChooseCast(_match, _behavior) is var (hand, slot))
-                _match.Cast(hand, slot);
+            if (SimpleOpponent.ChooseCast(_match, _behavior) is var (hand, slot) && _match.Cast(hand, slot))
+                _spell = _match.LastSpell;
             else
                 _match.BeginBattle();
         }
@@ -187,17 +228,21 @@ internal sealed class GameBoardScene : IScene
     {
         BoardColors colors = _settings.Colors;
         Viewport view = _device.Viewport;
-        var transform = Matrix.CreateScale(
-            (float)view.Width / _settings.DesignWidth, (float)view.Height / _settings.DesignHeight, 1);
+        (float scale, Vector2 offset) = Fit();
+        var transform = Matrix.CreateScale(scale, scale, 1) * Matrix.CreateTranslation(offset.X, offset.Y, 0);
+        // Text picks its font image by the size it will really be on screen.
+        _font.PixelScale = scale;
 
         _device.Clear(colors.Background);
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: transform);
 
+        // The halves reach the window's edges, past the board when the window is a different shape.
+        Rectangle all = Visible();
         int middle = _settings.DesignHeight / 2;
-        Fill(new Rectangle(0, 0, _settings.DesignWidth, middle), colors.OpponentHalf);
-        Fill(new Rectangle(0, middle, _settings.DesignWidth, middle), colors.PlayerHalf);
+        Fill(new Rectangle(all.Left, all.Top, all.Width, middle - all.Top), colors.OpponentHalf);
+        Fill(new Rectangle(all.Left, middle, all.Width, all.Bottom - middle), colors.PlayerHalf);
         int divider = Style.DividerThickness;
-        Fill(new Rectangle(0, middle - divider / 2, _settings.DesignWidth, divider), colors.Divider);
+        Fill(new Rectangle(all.Left, middle - divider / 2, all.Width, divider), colors.Divider);
 
         DrawSidePanel(Side.Opponent);
         DrawSidePanel(Side.Player);
@@ -205,10 +250,12 @@ internal sealed class GameBoardScene : IScene
         DrawSlots(Side.Player);
         DrawOpponentHand();
         DrawHand();
+        DrawSleepers();
 
         Text(Message(), new Vector2(_settings.DesignWidth / 2, Layout.MessageY), Style.MessageTextSize, colors.Text);
         if (PlayersMove)
             DrawButton(Layout.EndTurnButton.Bounds, _settings.Text.EndTurn);
+        DrawDragged();
         if (_match.Winner is { } winner)
             DrawResult(winner);
 
@@ -229,13 +276,29 @@ internal sealed class GameBoardScene : IScene
                 ("blocker", attack.Blocker?.Name ?? ""));
         }
 
+        if (_spell is { } spell)
+        {
+            string template = spell.Spell.Damage == 0 ? text.SpellShields
+                : spell.Destroyed ? text.SpellDestroys
+                : text.SpellHits;
+            return Fill(template, ("card", spell.Spell.Name), ("damage", spell.Spell.Damage),
+                ("bonus", spell.Spell.DefenseBonus), ("target", spell.Target.Name));
+        }
+
         if (_match.Current == Side.Opponent)
             return Fill(text.OpponentTurn, ("opponent", _sides[Side.Opponent].Character.Name));
         if (_notice is not null)
             return _notice;
-        return _selected is { } hand && PlayersMove
-            ? Fill(text.ChooseSlot, ("card", _match[Side.Player].Hand[hand].Name))
-            : text.YourTurn;
+        if (_dragged is { } hand && PlayersMove)
+        {
+            CardDefinition chosen = _match[Side.Player].Hand[hand];
+            string prompt = chosen.Type != CardType.Spell ? text.ChooseSlot
+                : chosen.Damage > 0 ? text.ChooseTarget
+                : text.ChooseAlly;
+            return Fill(prompt, ("card", chosen.Name));
+        }
+
+        return text.YourTurn;
     }
 
     /// <summary>Draws one side's portrait, name, life, mana and pile sizes.</summary>
@@ -291,9 +354,12 @@ internal sealed class GameBoardScene : IScene
     private void DrawSlots(Side side)
     {
         BoardColors colors = _settings.Colors;
+        (Side Row, int? Slot)? target = _dragged is { } hand ? (_match.TargetSide(hand), TargetSlot(hand)) : null;
         for (int slot = 0; slot < _match.Rules.BoardSlots; slot++)
         {
             Rectangle bounds = SlotBounds(side, slot);
+            if (target is { } aim && aim.Row == side && aim.Slot == slot)
+                Glow(bounds);
             if (_match[side].CardAt(slot) is { } card)
             {
                 DrawCard(bounds, card, colors.Card, _match[side].DefenseAt(slot));
@@ -306,31 +372,138 @@ internal sealed class GameBoardScene : IScene
             }
             else
             {
-                bool target = side == Side.Player && _selected is not null && PlayersMove;
-                Outline(bounds, target ? colors.Selected : colors.Slot,
-                    target ? Style.Borders.Target : Style.Borders.Slot);
+                Outline(bounds, colors.Slot, Style.Borders.Slot);
             }
 
+            if (_spell is { Spell.Damage: > 0 } cast && cast.TargetSide == side && cast.Slot == slot)
+                Outline(bounds, colors.Hit, Style.Borders.Hit);
             if (_attack is { } attack && attack.Attacker == side && attack.Slot == slot)
                 Outline(bounds, colors.Attacking, Style.Borders.Attacking);
         }
     }
 
-    /// <summary>Draws the player's hand, dimming the cards that cannot be cast.</summary>
+    /// <summary>
+    /// Draws the player's hand, dimming the cards that cannot be cast. The card under the pointer glows
+    /// and is drawn last, so that its neighbours do not cover it.
+    /// </summary>
     private void DrawHand()
     {
-        BoardColors colors = _settings.Colors;
-        IReadOnlyList<CardDefinition> hand = _match[Side.Player].Hand;
-        for (int i = 0; i < hand.Count; i++)
+        int count = _match[Side.Player].Hand.Count;
+        int? hovered = _dragged is null && _match.Phase != TurnPhase.Over ? HandCardAt(_pointer) : null;
+        for (int i = 0; i < count; i++)
         {
-            Rectangle bounds = HandBounds(i, hand.Count);
-            bool dimmed = PlayersMove && !_match.CanCast(i);
-            DrawCard(bounds, hand[i], dimmed ? colors.CardDimmed : colors.Card, hand[i].Defense);
-            if (_selected == i)
-                Outline(bounds, colors.Selected, Style.Borders.Selected);
+            if (i != _dragged && i != hovered)
+                DrawHandCard(i, HandBounds(i, count));
+        }
+
+        if (hovered is { } over)
+        {
+            Glow(HandBounds(over, count));
+            DrawHandCard(over, HandBounds(over, count));
         }
     }
 
+    /// <summary>Draws one card of the player's hand.</summary>
+    /// <param name="index">The card's position in the hand.</param>
+    /// <param name="bounds">Where to draw it.</param>
+    private void DrawHandCard(int index, Rectangle bounds)
+    {
+        CardDefinition card = _match[Side.Player].Hand[index];
+        bool dimmed = PlayersMove && !_match.CanCast(index);
+        DrawCard(bounds, card, dimmed ? _settings.Colors.CardDimmed : _settings.Colors.Card, card.Defense);
+    }
+
+    /// <summary>Draws the card being dragged, glowing, where the pointer holds it.</summary>
+    private void DrawDragged()
+    {
+        if (_dragged is not { } hand)
+            return;
+
+        var bounds = new Rectangle(_pointer - _grab, new Point(Layout.HandCardWidth, Layout.HandCardHeight));
+        Glow(bounds);
+        DrawHandCard(hand, bounds);
+    }
+
+    /// <summary>
+    /// Fades each sleep icon in while its creature is asleep, and out once the turn has ended.
+    /// </summary>
+    /// <param name="seconds">Time since the previous update.</param>
+    private void FadeSleepers(float seconds)
+    {
+        SleepStyle sleep = Style.Sleep;
+        foreach (Side side in new[] { Side.Opponent, Side.Player })
+        {
+            for (int slot = 0; slot < _match.Rules.BoardSlots; slot++)
+            {
+                (float level, float age) = _sleepers.GetValueOrDefault((side, slot));
+                bool asleep = _match.IsAsleep(side, slot);
+                level = Math.Clamp(
+                    level + (asleep ? seconds / sleep.FadeInSeconds : -seconds / sleep.FadeOutSeconds), 0, 1);
+
+                // The icon goes at once with a creature that has left the board.
+                if (level > 0 && _match[side].CardAt(slot) is not null)
+                    _sleepers[(side, slot)] = (level, age + seconds);
+                else
+                    _sleepers.Remove((side, slot));
+            }
+        }
+    }
+
+    /// <summary>Draws the sleep animation in the middle of each creature that has one showing.</summary>
+    private void DrawSleepers()
+    {
+        foreach (((Side side, int slot), (float level, float age)) in _sleepers)
+            DrawSleep(SlotBounds(side, slot).Center.ToVector2(), age, level);
+    }
+
+    /// <summary>Draws one frame of the sleep animation.</summary>
+    /// <param name="middle">The middle of the sleeping card.</param>
+    /// <param name="age">How long the icon has been showing, in seconds.</param>
+    /// <param name="level">How far it has faded in, from 0 to 1.</param>
+    private void DrawSleep(Vector2 middle, float age, float level)
+    {
+        SleepStyle sleep = Style.Sleep;
+        float loop = age / sleep.CycleSeconds % 1;
+        float opacity = sleep.OpacityFraction * level;
+        foreach (SleepPiece piece in sleep.Pieces)
+        {
+            float size = 1;
+            if (piece.AppearFraction is { } appear)
+            {
+                if (loop < appear)
+                    continue;
+
+                // Grows past its size and settles back.
+                float grown = Math.Min(1, (loop - appear) / sleep.PopFraction);
+                size = grown + 0.35f * MathF.Sin(grown * MathF.PI);
+            }
+
+            Texture2D image = _data.LoadTexture(_device, piece.Image);
+            float lift = piece.Bob * MathF.Sin((loop + piece.PhaseFraction) * MathHelper.TwoPi);
+            _sprites.Draw(image, middle + new Vector2(piece.X, piece.Y + lift) * sleep.Scale, null, Color.White * opacity,
+                MathHelper.ToRadians(piece.TiltDegrees), new Vector2(image.Width / 2f, image.Height / 2f),
+                piece.Width / image.Width * size * sleep.Scale, SpriteEffects.None, 0);
+        }
+    }
+
+    /// <summary>Draws a soft light spreading out from a rectangle.</summary>
+    /// <param name="area">The rectangle.</param>
+    private void Glow(Rectangle area)
+    {
+        GlowStyle glow = Style.Glow;
+        for (int i = 1; i <= glow.Size; i++)
+        {
+            Rectangle ring = area;
+            ring.Inflate(i, i);
+            float strength = glow.OpacityFraction * (1 - (i - 1f) / glow.Size);
+            // The sides stop short of the top and bottom lines so that corners are not lit twice.
+            Color color = _settings.Colors.Glow * strength;
+            Fill(new Rectangle(ring.X, ring.Y, ring.Width, 1), color);
+            Fill(new Rectangle(ring.X, ring.Bottom - 1, ring.Width, 1), color);
+            Fill(new Rectangle(ring.X, ring.Y + 1, 1, ring.Height - 2), color);
+            Fill(new Rectangle(ring.Right - 1, ring.Y + 1, 1, ring.Height - 2), color);
+        }
+    }
     /// <summary>Draws the backs of the opponent's cards.</summary>
     private void DrawOpponentHand()
     {
@@ -352,24 +525,37 @@ internal sealed class GameBoardScene : IScene
     private void DrawCard(Rectangle bounds, CardDefinition card, Color face, int defense)
     {
         BoardColors colors = _settings.Colors;
-        Fill(bounds, face);
+        bool spell = card.Type == CardType.Spell;
+        // A dimmed card stays dimmed, whatever its type.
+        Fill(bounds, spell && face == colors.Card ? colors.Spell.Face : face);
         Outline(bounds, colors.Divider, Style.Borders.Card);
 
         CardStyle style = Style.Card;
         int badge = (int)(bounds.Width * style.BadgeWidthFraction);
         int margin = style.BadgeMargin;
-        Badge(new Rectangle(bounds.Left + margin, bounds.Top + margin, badge, badge), card.Cost, colors.Cost);
+        Badge(new Rectangle(bounds.Left + margin, bounds.Top + margin, badge, badge), $"{card.Cost}", colors.Cost);
         Text(card.Name, bounds.Center.ToVector2(), style.NameTextSize, colors.CardText,
             bounds.Width - 2 * style.NameMargin);
-        Badge(new Rectangle(bounds.Left + margin, bounds.Bottom - badge - margin, badge, badge),
-            card.Attack, colors.Attack);
-        Badge(new Rectangle(bounds.Right - badge - margin, bounds.Bottom - badge - margin, badge, badge),
-            defense, defense < card.Defense ? colors.Damaged : colors.Defense);
+        if (spell)
+        {
+            var middle = new Rectangle(bounds.Center.X - badge / 2, bounds.Bottom - badge - margin, badge, badge);
+            if (card.Damage > 0)
+                Badge(middle, $"{card.Damage}", colors.Spell.Damage);
+            else
+                Badge(middle, Fill(_settings.Text.DefenseBonus, ("value", card.DefenseBonus)), colors.Defense);
+            return;
+        }
 
-        void Badge(Rectangle area, int value, Color color)
+        Badge(new Rectangle(bounds.Left + margin, bounds.Bottom - badge - margin, badge, badge),
+            $"{card.Attack}", colors.Attack);
+        Badge(new Rectangle(bounds.Right - badge - margin, bounds.Bottom - badge - margin, badge, badge),
+            $"{defense}",
+            defense < card.Defense ? colors.Damaged : defense > card.Defense ? colors.Boosted : colors.Defense);
+
+        void Badge(Rectangle area, string value, Color color)
         {
             Fill(area, color);
-            Text($"{value}", area.Center.ToVector2(), area.Height * style.BadgeTextFraction, colors.BadgeText);
+            Text(value, area.Center.ToVector2(), area.Height * style.BadgeTextFraction, colors.BadgeText);
         }
     }
 
@@ -382,7 +568,7 @@ internal sealed class GameBoardScene : IScene
         var centre = new Vector2(_settings.DesignWidth / 2, _settings.DesignHeight / 2);
 
         ResultStyle result = Style.Result;
-        Fill(new Rectangle(0, 0, _settings.DesignWidth, _settings.DesignHeight),
+        Fill(Visible(),
             colors.Overlay * result.OverlayOpacityFraction);
         Text(winner == Side.Player ? text.Victory : text.Defeat, centre - new Vector2(0, result.TitleRise),
             result.TitleTextSize, colors.OverlayText);
@@ -442,12 +628,37 @@ internal sealed class GameBoardScene : IScene
         return new Rectangle((int)(left + index * step), y, width, height);
     }
 
+    /// <summary>
+    /// Works out how the design-sized board sits in the window: as large as fits without stretching, centred.
+    /// </summary>
+    /// <returns>Window pixels per design pixel, and where the board's top left corner goes.</returns>
+    private (float Scale, Vector2 Offset) Fit()
+    {
+        Viewport view = _device.Viewport;
+        float scale = Math.Min(
+            (float)view.Width / _settings.DesignWidth, (float)view.Height / _settings.DesignHeight);
+        return (scale, new Vector2(
+            (view.Width - _settings.DesignWidth * scale) / 2, (view.Height - _settings.DesignHeight * scale) / 2));
+    }
+
+    /// <summary>The whole window in design pixels, including any margin around the board.</summary>
+    /// <returns>An area at least as large as the board.</returns>
+    private Rectangle Visible()
+    {
+        (float scale, Vector2 offset) = Fit();
+        int x = (int)MathF.Ceiling(offset.X / scale);
+        int y = (int)MathF.Ceiling(offset.Y / scale);
+        return new Rectangle(-x, -y, _settings.DesignWidth + 2 * x, _settings.DesignHeight + 2 * y);
+    }
+
     /// <summary>Converts a window position to design pixels.</summary>
     /// <param name="window">A position in the window.</param>
     /// <returns>The same position on the design-sized board.</returns>
-    private Point ToDesign(Point window) => new(
-        window.X * _settings.DesignWidth / _device.Viewport.Width,
-        window.Y * _settings.DesignHeight / _device.Viewport.Height);
+    private Point ToDesign(Point window)
+    {
+        (float scale, Vector2 offset) = Fit();
+        return ((window.ToVector2() - offset) / scale).ToPoint();
+    }
 
     /// <summary>Draws one line of text centred on a point.</summary>
     /// <param name="words">The text.</param>

@@ -71,6 +71,22 @@ internal static class SimpleOpponent
             return null;
 
         CardDefinition card = self.Hand[best];
+        // A damaging spell goes at a creature it destroys if there is one, otherwise at the first creature.
+        // A defensive spell goes on its own first creature.
+        if (card.Type == CardType.Spell)
+        {
+            if (card.Damage == 0)
+            {
+                return (best, Enumerable.Range(0, match.Rules.BoardSlots)
+                    .First(s => self.CardAt(s) is not null));
+            }
+
+            return (best, Enumerable.Range(0, match.Rules.BoardSlots)
+                .Where(s => foe.CardAt(s) is not null)
+                .OrderBy(s => card.Damage >= foe.DefenseAt(s) ? 0 : 1)
+                .First());
+        }
+
         int slot = Enumerable.Range(0, match.Rules.BoardSlots)
             .Where(s => self.CardAt(s) is null)
             .OrderBy(s => Array.IndexOf(behavior.SlotPreference, Kind(s)))

@@ -9,7 +9,8 @@ namespace TheWizard.Scenes;
 /// <param name="SkipPressed">True on the update where the player first asks to skip.</param>
 /// <param name="Pointer">The mouse position in the window.</param>
 /// <param name="Clicked">True on the update where the left mouse button goes down.</param>
-internal readonly record struct SceneInput(bool SkipPressed, Point Pointer, bool Clicked);
+/// <param name="Held">True while the left mouse button is down.</param>
+internal readonly record struct SceneInput(bool SkipPressed, Point Pointer, bool Clicked, bool Held = false);
 
 /// <summary>One screen of the game. The scene owns the graphics resources it creates.</summary>
 internal interface IScene : IDisposable

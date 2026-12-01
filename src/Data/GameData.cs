@@ -48,12 +48,51 @@ internal sealed class GameData(string root) : IDisposable
         }
     }
 
-    /// <summary>Reads one side's cards and deck, and checks them against the rules.</summary>
+    /// <summary>Reads every set in the Set folder as one library, so a new set only needs its file.</summary>
+    /// <returns>The cards of all the sets.</returns>
+    /// <exception cref="InvalidDataException">
+    /// There are no sets, or two cards share an id.
+    /// </exception>
+    public CardSet LoadSets()
+    {
+        Dictionary<string, (CardDefinition Card, string File)> cards = [];
+        foreach (string path in Directory.GetFiles(Path.Combine(root, "Set"), "*.json").Order(StringComparer.Ordinal))
+        {
+            string file = $"Set/{Path.GetFileName(path)}";
+            foreach (CardDefinition card in Load<CardSet>(file).Cards)
+            {
+                if (!cards.TryAdd(card.Id, (card, file)))
+                {
+                    throw new InvalidDataException(
+                        $"{file} repeats the card id \"{card.Id}\" already in {cards[card.Id].File}.");
+                }
+            }
+        }
+
+        return cards.Count > 0
+            ? new CardSet([.. cards.Values.Select(entry => entry.Card)])
+            : throw new InvalidDataException($"{Path.Combine(root, "Set")} has no cards.");
+    }
+
+    /// <summary>Reads one side's deck from the cards in all the sets, and checks it against the rules.</summary>
     /// <param name="side">The files the side uses.</param>
     /// <param name="rules">The rules giving the deck size.</param>
     /// <returns>The cards in the deck.</returns>
-    public List<CardDefinition> LoadDeck(SideSettings side, GameRules rules) =>
-        Load<DeckList>(side.Deck).Build(Load<CardSet>(side.Cards), rules.DeckSize, side.Deck);
+    /// <exception cref="InvalidDataException">
+    /// The deck is in neither or both of the character file and a deck file, or it is not a valid deck.
+    /// </exception>
+    public List<CardDefinition> LoadDeck(SideSettings side, GameRules rules)
+    {
+        DeckEntry[]? own = Load<CharacterData>(side.Character).Deck;
+        if ((own is null) == (side.Deck is null))
+        {
+            throw new InvalidDataException(
+                $"{side.Character} needs a \"deck\", or Match.json needs a deck file for it, but not both.");
+        }
+
+        DeckList deck = own is null ? Load<DeckList>(side.Deck!) : new DeckList(own);
+        return deck.Build(LoadSets(), rules.DeckSize, side.Deck ?? side.Character, rules.MaxCopies);
+    }
 
     /// <summary>Reads how a side plays when the computer controls it.</summary>
     /// <param name="side">The files the side uses.</param>

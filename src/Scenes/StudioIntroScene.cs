@@ -47,7 +47,7 @@ internal sealed class StudioIntroScene : IScene
         _intro.Advance(elapsed);
 
         // The last update at full fade is drawn before the title replaces it.
-        return input.SkipPressed || _time > FadeStart + FadeDuration
+        return input.SkipPressed || input.Clicked || _time > FadeStart + FadeDuration
             ? new TitleScene(_device, _data)
             : this;
     }

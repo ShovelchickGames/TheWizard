@@ -8,6 +8,9 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | --- | --- | --- | --- |
 | 001 | 2026-11-30 | [The foundation](001-foundation.md) | The project is set up the way *The Knight* was left: studio intro, title screen, data loading, tests and single-file publishing. |
 | 002 | 2026-11-30 | [New rules and a new hero](002-new-rules.md) | The card battle arrives with spent mana, a random first turn, lasting damage, Mordenhalden and two battles in a row. |
+| 003 | 2026-11-30 | [Real decks and the first spell](003-decks-and-spells.md) | The Rats and Zombies get their own decks, and the engine learns spells. |
+| 004 | 2026-11-30 | [Drag to cast](004-drag-to-cast.md) | Cards glow and are dragged into place, and new creatures sleep. |
+| 005 | 2026-11-30 | [A hundred cards](005-hundred-cards.md) | The first set grows to 100 cards and the four decks are rebuilt. |
 
 > Add a new row at the bottom of this table whenever you add a chapter.
 

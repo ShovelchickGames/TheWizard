@@ -12,6 +12,11 @@ internal sealed class UiFont
 {
     private readonly (FontAtlas Atlas, Texture2D Image, Dictionary<char, FontGlyph> Glyphs)[] _atlases;
 
+    /// <summary>
+    /// Screen pixels per unit of text size, so that a scaled screen picks a large enough font image.
+    /// </summary>
+    public float PixelScale { get; set; } = 1;
+
     /// <summary>Loads a font file and its images.</summary>
     /// <param name="device">The graphics device to load the images on.</param>
     /// <param name="data">The loader for the AppData files.</param>
@@ -73,7 +78,7 @@ internal sealed class UiFont
     {
         foreach (var entry in _atlases)
         {
-            if (entry.Atlas.Size >= size)
+            if (entry.Atlas.Size >= size * PixelScale)
                 return entry;
         }
 

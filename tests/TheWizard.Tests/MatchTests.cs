@@ -13,7 +13,7 @@ public class MatchTests
 
     /// <summary>The rules most tests use.</summary>
     private static GameRules Rules => new(
-        StartingLife: 20, BoardSlots: 5, OpeningHandSize: 7, DeckSize: 40, ManaWellStart: 1,
+        StartingLife: 20, BoardSlots: 5, OpeningHandSize: 7, DeckSize: 40, MaxCopies: 40, ManaWellStart: 1,
         ManaWellIncrease: 1, CardsDrawnPerTurn: 1, CastingSpendsMana: false, FirstSide: FirstSide.Player,
         FirstSideDrawsOnFirstTurn: true, NewCardsCanAttack: true, DamageCarriesOver: false);
 
@@ -239,6 +239,150 @@ public class MatchTests
         Assert.Equal(0, campaign.Opponent);
     }
 
+    /// <summary>A spell damages an opposing creature, then goes to the discard pile.</summary>
+    [Fact]
+    public void ASpellDamagesAnEnemyCreature()
+    {
+        var bolt = new CardDefinition("bolt", "Bolt", Cost: 1, Type: CardType.Spell, Damage: 2);
+        var tough = new CardDefinition("tough", "Tough", Cost: 1, Attack: 0, Defense: 3);
+        Match match = NewMatch(Rules with { DamageCarriesOver = true }, player: bolt, opponent: tough);
+        Assert.False(match.CanCast(0)); // nothing to hit yet
+        FinishTurn(match);
+        match.Cast(0, 2);
+        FinishTurn(match);
+
+        Assert.False(match.Cast(0, 0)); // an empty slot
+        Assert.True(match.Cast(0, 2));
+        Assert.False(match.LastSpell!.Destroyed);
+        Assert.Equal(1, match[Side.Opponent].DefenseAt(2));
+        Assert.Equal(20, match[Side.Opponent].Life);
+        Assert.Null(match[Side.Player].CardAt(2));
+        Assert.True(match.Cast(0, 2));
+        Assert.True(match.LastSpell!.Destroyed);
+        Assert.Equal([tough], match[Side.Opponent].Discard);
+        Assert.Equal([bolt, bolt], match[Side.Player].Discard);
+    }
+
+    /// <summary>A defensive spell lasts until its caster's next turn; a creature then needs 1 defense left.</summary>
+    [Theory]
+    [InlineData(4, 1)]
+    [InlineData(3, 0)]
+    public void AShieldLastsUntilItsSidesNextTurn(int defense, int left)
+    {
+        var guard = new CardDefinition("guard", "Guard", Cost: 1, Attack: 0, Defense: defense);
+        var shield = new CardDefinition("shield", "Shield", Cost: 1, Type: CardType.Spell, DefenseBonus: 2);
+        CardDefinition[] mixed = [.. Enumerable.Range(0, 40).Select(i => i % 2 == 0 ? guard : shield)];
+        var match = new Match(Rules with { DamageCarriesOver = true }, mixed, Enumerable.Repeat(Strong, 40),
+            new Random(1));
+        int Find(CardDefinition card) => match[Side.Player].Hand.ToList().IndexOf(card);
+        Assert.False(match.CanCast(Find(shield))); // none of its own to shield
+        match.Cast(Find(guard), 0);
+        Assert.Equal(Side.Player, match.TargetSide(Find(shield)));
+        Assert.True(match.Cast(Find(shield), 0));
+        Assert.True(match.Cast(Find(shield), 0));
+        Assert.Equal(defense + 4, match[Side.Player].DefenseAt(0));
+
+        FinishTurn(match);
+        match.Cast(0, 0); // a 3 attack opposite, which waits for the opponent's turn to end
+        AttackResult attack = Assert.Single(FinishTurn(match), a => a.Attacker == Side.Opponent);
+
+        Assert.False(attack.BlockerDestroyed);
+        // The shield is gone, and the 3 damage stays: the creature lives only with 1 or more left.
+        Assert.Equal(left, match[Side.Player].DefenseAt(0));
+        Assert.Equal(left > 0, match[Side.Player].CardAt(0) is not null);
+        Assert.Equal(left == 0, match[Side.Player].Discard.Contains(guard));
+    }
+
+    /// <summary>Every set file joins one library, and an id may be used only once.</summary>
+    [Fact]
+    public void SetsAreCombinedAndRepeatedIdsRejected()
+    {
+        string root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            string sets = Directory.CreateDirectory(Path.Combine(root, "Set")).FullName;
+            static string Set(string id) =>
+                $$"""{ "cards": [ { "id": "{{id}}", "name": "N", "cost": 1, "defense": 1 } ] }""";
+            File.WriteAllText(Path.Combine(sets, "One.json"), Set("a"));
+            File.WriteAllText(Path.Combine(sets, "Two.json"), Set("b"));
+            using var data = new GameData(root);
+
+            Assert.Equal(["a", "b"], data.LoadSets().Cards.Select(card => card.Id).Order());
+            File.WriteAllText(Path.Combine(sets, "Two.json"), Set("a"));
+            Assert.Throws<InvalidDataException>(() => data.LoadSets());
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>A deck may not hold more copies of a card than the rules allow.</summary>
+    [Fact]
+    public void TooManyCopiesAreRejected()
+    {
+        var set = new CardSet([Weak]);
+
+        Assert.Throws<InvalidDataException>(
+            () => new DeckList([new("weak", 3), new("weak", 2)]).Build(set, 5, "d.json", maxCopies: 4));
+    }
+
+    /// <summary>The shipped set has 100 cards, and the four decks draw on separate, varied groups.</summary>
+    [Fact]
+    public void TheShippedSetAndDecksAreAsDesigned()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        GameRules rules = data.Load<GameRules>("Rules.json");
+        CardSet set = data.LoadSets();
+        Assert.Equal(100, set.Cards.Length);
+        Assert.Equal(100, set.Cards.Select(card => card.Name).Distinct().Count());
+        Assert.All(set.Cards, card => card.Validate("Set"));
+
+        // The set lists its groups in order: rats, zombies, wizard, knight.
+        (string Character, int Skip, int Take)[] groups =
+        [
+            ("Mob/Rats/Rats.json", 0, 10),
+            ("Mob/Zombies/Zombies.json", 10, 10),
+            ("Actor/Mordenhalden/Mordenhalden.json", 20, 40),
+            ("Actor/SirRoderick/SirRoderick.json", 60, 40),
+        ];
+        foreach ((string character, int skip, int take) in groups)
+        {
+            CardDefinition[] group = [.. set.Cards.Skip(skip).Take(take)];
+            // No two cards of a group share a cost and numbers.
+            Assert.Equal(take, group.Select(c => (c.Cost, c.Type, c.Attack, c.Defense, c.Damage, c.DefenseBonus))
+                .Distinct().Count());
+            var deck = data.LoadDeck(new SideSettings(character, ""), rules);
+            Assert.All(deck, card => Assert.Contains(card.Id, group.Select(c => c.Id)));
+        }
+    }
+
+    /// <summary>A card must have the numbers its type uses.</summary>
+    [Fact]
+    public void ACardMissingItsNumbersIsRejected()
+    {
+        Assert.Throws<InvalidDataException>(() => new CardDefinition("c", "C", Cost: 1).Validate("c.json"));
+        Assert.Throws<InvalidDataException>(
+            () => new CardDefinition("s", "S", Cost: 1, Type: CardType.Spell).Validate("c.json"));
+    }
+
+    /// <summary>A creature sleeps for the rest of the turn it is cast.</summary>
+    [Fact]
+    public void ANewCreatureSleepsUntilTheTurnEnds()
+    {
+        Match match = NewMatch(Rules with { NewCardsCanAttack = false });
+        Assert.True(match.CanCastAt(0, 1));
+        match.Cast(0, 1);
+        Assert.False(match.CanCastAt(0, 1));
+        Assert.True(match.IsAsleep(Side.Player, 1));
+
+        FinishTurn(match);
+
+        Assert.False(match.IsAsleep(Side.Player, 1));
+        FinishTurn(match);
+        Assert.False(match.IsAsleep(Side.Player, 1));
+    }
+
     /// <summary>The game ends when a side has no life left.</summary>
     [Fact]
     public void ReachingZeroLifeLoses()
@@ -323,6 +467,25 @@ public class MatchTests
         Assert.Equal("Mordenhalden", data.Load<CharacterData>(setup.Player.Character).Name);
         Assert.Equal(["Rats", "Zombies"],
             setup.Opponents.Select(side => data.Load<CharacterData>(side.Character).Name));
+
+        // Sir Roderick is in no match, but his deck must load and play.
+        SideSettings roderick = setup.Player with { Character = "Actor/SirRoderick/SirRoderick.json" };
+        Assert.Equal(40, data.LoadDeck(roderick, rules).Count);
+        for (int seed = 0; seed < 20; seed++)
+        {
+            var spar = new Match(rules, data.LoadDeck(roderick, rules), data.LoadDeck(setup.Player, rules),
+                new Random(seed));
+            var plain = new OpponentBehavior([CardPreference.HighestCost],
+                [SlotChoice.Destroy, SlotChoice.Open, SlotChoice.Other]);
+            for (int turns = 0; spar.Phase != TurnPhase.Over; turns++)
+            {
+                Assert.True(turns < 200, "The match did not end.");
+                // A limit, so that a cast that never runs out cannot hang the test.
+                for (int casts = 0; casts < 20 && SimpleOpponent.ChooseCast(spar, plain) is var (card, slot); casts++)
+                    Assert.True(spar.Cast(card, slot));
+                FinishTurn(spar);
+            }
+        }
 
         foreach (SideSettings opponent in setup.Opponents)
         {

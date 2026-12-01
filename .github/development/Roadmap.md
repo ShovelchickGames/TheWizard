@@ -15,9 +15,9 @@ After a second use shows the right shape: buttons and card drawing from the boar
 Stays with each game: its AppData, art, lore and screens.
 Some of these use TheKnight namespaces and internal types, so moving them means renaming and deciding what is public.
 
-Add the following animations:
 
-- When a card is cast, it should have an "zzZZ" animation, indicating it is "asleep". The animation ends when the player's turn ends.
-- When a player hovers over one of the cards in their hand, it glows subtly
-- Instead of clicking a card, then clicking an empty card slot, the player drags the card from their hand to the slot. The card continues to glow while being dragged.
-- If the player drags a card over a valid empty card slot, the slot glows subtly indicating the card can be inserted.
+- Remove the circles around the portraits, and have them drawn in game.
+
+
+- A good way to test new sets
+- Colors (cards, actors)

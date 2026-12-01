@@ -39,9 +39,16 @@ internal sealed class TitleScene : IScene
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
         _time += elapsed;
-        return input.Clicked && ButtonShown && Arrange().Button.Contains(input.Pointer)
-            ? new GameBoardScene(_device, _data)
-            : this;
+        if (input.Clicked)
+        {
+            // An early click only brings up the button; it takes another to press it.
+            if (!ButtonShown)
+                _time = TimeSpan.FromSeconds(_settings.PlayButton.DelaySeconds);
+            else if (Arrange().Button.Contains(input.Pointer))
+                return new GameBoardScene(_device, _data);
+        }
+
+        return this;
     }
 
     /// <summary>True once the Play button has appeared.</summary>

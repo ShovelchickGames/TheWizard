@@ -13,7 +13,7 @@ if ($codes | Where-Object { [char]::IsSurrogate([char]$_) }) { throw 'Characters
 $style = if ($art.bold) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }
 $format = [System.Drawing.StringFormat]::new([System.Drawing.StringFormat]::GenericTypographic)
 $format.FormatFlags = $format.FormatFlags -bor [System.Drawing.StringFormatFlags]::MeasureTrailingSpaces
-$pad = 2
+$pad = 4  # wide enough that a letter that overhangs, such as g, stays out of its neighbour
 
 $atlases = foreach ($size in $art.sizes) {
     $font = [System.Drawing.Font]::new($art.font, $size, $style, [System.Drawing.GraphicsUnit]::Pixel)

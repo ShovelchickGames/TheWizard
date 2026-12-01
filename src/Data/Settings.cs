@@ -14,10 +14,13 @@ namespace TheWizard.Data;
 /// <param name="WindowTitle">The window's title.</param>
 /// <param name="WindowWidth">The window's width in pixels.</param>
 /// <param name="WindowHeight">The window's height in pixels.</param>
-internal sealed record GameSettings(string WindowTitle, int WindowWidth, int WindowHeight);
+/// <param name="MinWindowWidth">The least width the window can be resized to.</param>
+/// <param name="MinWindowHeight">The least height the window can be resized to.</param>
+internal sealed record GameSettings(
+    string WindowTitle, int WindowWidth, int WindowHeight, int MinWindowWidth, int MinWindowHeight);
 
 /// <summary>AppData/Input.json</summary>
-/// <param name="Skip">What skips the intro.</param>
+/// <param name="Skip">The keys and buttons that skip the intro, which a click also does.</param>
 /// <param name="Quit">What closes the game.</param>
 internal sealed record InputSettings(InputBinding Skip, InputBinding Quit);
 
@@ -75,9 +78,8 @@ internal sealed record MatchSettings(SideSettings Player, SideSettings[] Opponen
 /// <summary>Who plays a side, and with which cards. The values are paths inside AppData.</summary>
 /// <param name="Character">The character or mob data file.</param>
 /// <param name="Portrait">The portrait image.</param>
-/// <param name="Cards">The card list file.</param>
-/// <param name="Deck">The deck file.</param>
-internal sealed record SideSettings(string Character, string Portrait, string Cards, string Deck);
+/// <param name="Deck">The deck file. Left out when the character or mob file holds the deck.</param>
+internal sealed record SideSettings(string Character, string Portrait, string? Deck = null);
 
 /// <summary>A data file in an Actor or Mob folder.</summary>
 /// <param name="Name">The name shown on the board.</param>
@@ -85,12 +87,14 @@ internal sealed record SideSettings(string Character, string Portrait, string Ca
 /// <param name="Title">An epithet, if there is one.</param>
 /// <param name="Biography">The longer story, if there is one.</param>
 /// <param name="Behavior">How it plays as the computer opponent. Required for the opponent.</param>
+/// <param name="Deck">Its deck, unless Match.json names a deck file for it.</param>
 internal sealed record CharacterData(
     string Name,
     string Description,
     string? Title = null,
     string? Biography = null,
-    OpponentBehavior? Behavior = null);
+    OpponentBehavior? Behavior = null,
+    DeckEntry[]? Deck = null);
 
 /// <summary>AppData/Fonts/UiFont.json, written by tools/make-ui-font.ps1.</summary>
 /// <param name="Atlases">One font image for each size.</param>
@@ -139,6 +143,8 @@ internal sealed record BoardSettings(
 /// <param name="Card">The face of a card.</param>
 /// <param name="Button">The words on a button.</param>
 /// <param name="Result">The end of game overlay.</param>
+/// <param name="Glow">The size and strength of a glow.</param>
+/// <param name="Sleep">The animation over a sleeping creature.</param>
 internal sealed record BoardStyle(
     int MessageTextSize,
     int DividerThickness,
@@ -146,8 +152,38 @@ internal sealed record BoardStyle(
     BorderStyle Borders,
     CardStyle Card,
     ButtonStyle Button,
-    ResultStyle Result);
+    ResultStyle Result,
+    GlowStyle Glow,
+    SleepStyle Sleep);
 
+/// <summary>A soft light around a card or slot.</summary>
+/// <param name="Size">How far it spreads, in design pixels.</param>
+/// <param name="OpacityFraction">How strong it is next to the edge.</param>
+internal sealed record GlowStyle(int Size, float OpacityFraction);
+
+/// <summary>The looping animation drawn over a sleeping creature.</summary>
+/// <param name="CycleSeconds">How long one loop takes.</param>
+/// <param name="PopFraction">The part of a loop a piece takes to pop into view.</param>
+/// <param name="FadeInSeconds">How long the icon takes to appear when a creature is cast.</param>
+/// <param name="FadeOutSeconds">How long it takes to disappear when the turn ends.</param>
+/// <param name="Scale">Shrinks or enlarges the whole icon, positions included.</param>
+/// <param name="OpacityFraction">How solid the icon is when fully faded in.</param>
+/// <param name="Pieces">The images, drawn in order.</param>
+internal sealed record SleepStyle(float CycleSeconds, float PopFraction, float FadeInSeconds, float FadeOutSeconds,
+    float Scale, float OpacityFraction, SleepPiece[] Pieces);
+
+/// <summary>One image of the sleep animation. Positions and sizes are in design pixels.</summary>
+/// <param name="Image">The image's path inside AppData.</param>
+/// <param name="X">How far right of the card's middle its middle sits.</param>
+/// <param name="Y">How far below the card's middle its middle sits.</param>
+/// <param name="Width">The width it is drawn at; the height keeps the image's shape.</param>
+/// <param name="TiltDegrees">The clockwise turn.</param>
+/// <param name="Bob">How far it floats up and down.</param>
+/// <param name="PhaseFraction">Where in a loop its floating starts.</param>
+/// <param name="AppearFraction">When in each loop it pops up. Left out for a piece that always shows.</param>
+internal sealed record SleepPiece(
+    string Image, float X, float Y, float Width, float TiltDegrees, float Bob, float PhaseFraction,
+    float? AppearFraction = null);
 /// <summary>The lines beside each portrait.</summary>
 /// <param name="NameTextSize">The name.</param>
 /// <param name="LifeTextSize">The life total.</param>
@@ -169,15 +205,13 @@ internal sealed record PanelStyle(
 
 /// <summary>Border thicknesses.</summary>
 /// <param name="Slot">An empty slot.</param>
-/// <param name="Target">An empty slot the chosen card can go in.</param>
 /// <param name="Card">A card.</param>
 /// <param name="CardBack">The back of an opponent's card.</param>
-/// <param name="Selected">The chosen card.</param>
 /// <param name="Attacking">The attacking card.</param>
 /// <param name="Hit">What took the hit.</param>
 /// <param name="Button">A button.</param>
 internal sealed record BorderStyle(
-    int Slot, int Target, int Card, int CardBack, int Selected, int Attacking, int Hit, int Button);
+    int Slot, int Card, int CardBack, int Attacking, int Hit, int Button);
 
 /// <summary>The face of a card.</summary>
 /// <param name="NameTextSize">The card's name.</param>
@@ -211,13 +245,15 @@ internal sealed record ResultStyle(
 /// <param name="CardText">A card's name.</param>
 /// <param name="CardDimmed">A card that cannot be cast or was just destroyed.</param>
 /// <param name="CardBack">The back of an opponent's card.</param>
-/// <param name="Selected">The chosen card and the slots it can go in.</param>
 /// <param name="Attacking">The border of the attacking card.</param>
 /// <param name="Hit">The border of what took the hit.</param>
 /// <param name="Cost">The casting cost badge.</param>
 /// <param name="Attack">The attack badge.</param>
 /// <param name="Defense">The defense badge.</param>
 /// <param name="Damaged">The defense badge of a damaged card.</param>
+/// <param name="Boosted">The defense badge of a card with more defense than printed.</param>
+/// <param name="Spell">A spell's face and its damage badge.</param>
+/// <param name="Glow">The glow around a hovered or dragged card and a slot ready to take it.</param>
 /// <param name="BadgeText">The numbers on the badges.</param>
 /// <param name="Text">Words on the board.</param>
 /// <param name="Button">A button's face.</param>
@@ -234,19 +270,26 @@ internal sealed record BoardColors(
     Color CardText,
     Color CardDimmed,
     Color CardBack,
-    Color Selected,
     Color Attacking,
     Color Hit,
     Color Cost,
     Color Attack,
     Color Defense,
     Color Damaged,
+    Color Boosted,
+    SpellColors Spell,
+    Color Glow,
     Color BadgeText,
     Color Text,
     Color Button,
     Color ButtonText,
     Color Overlay,
     Color OverlayText);
+
+/// <summary>The colours that set spells apart from creatures.</summary>
+/// <param name="Face">The card's face.</param>
+/// <param name="Damage">The damage badge.</param>
+internal sealed record SpellColors(Color Face, Color Damage);
 
 /// <summary>Sizes and positions on the board, in design pixels.</summary>
 /// <param name="SlotWidth">The width of a slot.</param>
@@ -315,13 +358,21 @@ internal sealed record BoardTiming(float OpponentActionSeconds, float AttackSeco
 /// <param name="PlayAgain">The Play Again button.</param>
 /// <param name="NextBattle">The button after a win with another opponent waiting.</param>
 /// <param name="YourTurn">The prompt on the player's turn.</param>
-/// <param name="ChooseSlot">The prompt after choosing a card.</param>
+/// <param name="ChooseSlot">The prompt while dragging a creature.</param>
 /// <param name="TooExpensive">Why a costly card cannot be cast.</param>
 /// <param name="BoardFull">Why no card can be cast on a full board.</param>
 /// <param name="OpponentTurn">Shown during the computer's turn.</param>
 /// <param name="DirectHit">An attack on a side's life.</param>
 /// <param name="Destroys">An attack that destroys its blocker.</param>
 /// <param name="Blocks">An attack its blocker survives.</param>
+/// <param name="ChooseTarget">The prompt while dragging a spell.</param>
+/// <param name="NoTarget">Why a spell cannot be cast with no enemy creature.</param>
+/// <param name="SpellHits">A spell its target survives.</param>
+/// <param name="SpellDestroys">A spell that destroys its target.</param>
+/// <param name="ChooseAlly">The prompt while dragging a defensive spell.</param>
+/// <param name="NoAlly">Why a defensive spell cannot be cast with no creature of one's own.</param>
+/// <param name="SpellShields">A defensive spell, once cast.</param>
+/// <param name="DefenseBonus">The number on a defensive spell.</param>
 /// <param name="Victory">The heading when the player wins.</param>
 /// <param name="Defeat">The heading when the player loses.</param>
 /// <param name="OutOfLife">Why a side lost its life.</param>
@@ -343,6 +394,14 @@ internal sealed record BoardText(
     string DirectHit,
     string Destroys,
     string Blocks,
+    string ChooseTarget,
+    string NoTarget,
+    string SpellHits,
+    string SpellDestroys,
+    string ChooseAlly,
+    string NoAlly,
+    string SpellShields,
+    string DefenseBonus,
     string Victory,
     string Defeat,
     string OutOfLife,
