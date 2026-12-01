@@ -1,0 +1,37 @@
+using ShovelchickGames.Startup;
+using TheWizard.Data;
+using Xunit;
+
+namespace TheWizard.Tests;
+
+/// <summary>Checks that the shipped AppData files load.</summary>
+public class GameDataTests
+{
+    private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "AppData");
+
+    [Fact]
+    public void ShippedFilesLoadAndTheirImagesExist()
+    {
+        using var data = new GameData(Root);
+
+        data.Load<GameSettings>("Game.json");
+        data.Load<InputSettings>("Input.json");
+        StudioIntroSettings intro = data.Load<StudioIntroSettings>("SGIntro/SGIntro.json");
+        TitleSettings title = data.Load<TitleSettings>("TitleScreen/TitleScreen.json");
+        BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
+        FontFile font = data.Load<FontFile>(board.Font);
+        MatchSettings match = data.Load<MatchSettings>("Match.json");
+
+        string[] images =
+        [
+            intro.Ident.WordmarkImage,
+            title.TopWordImage,
+            title.MainWordImage,
+            title.PlayButton.Image,
+            match.Player.Portrait,
+            .. match.Opponents.Select(opponent => opponent.Portrait),
+            .. font.Atlases.Select(atlas => atlas.Image),
+        ];
+        Assert.All(images, image => Assert.True(File.Exists(Path.Combine(Root, image)), image));
+    }
+}

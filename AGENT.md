@@ -47,6 +47,50 @@ Develop and maintain the setting of a game.
 | --- | --- |
 | General | [ShovelchickGames-Worldbuilding.agent.md](agents/ShovelchickGames-Worldbuilding.agent.md) |
 
+## Making-of journal
+
+This project keeps a human-readable development journal in [`docs/making-of/`](docs/making-of/README.md). When your work changes the game (features, setup, tooling, notable decisions or problems), add a numbered chapter there using the template and conventions in that README, put images or attachments in `docs/making-of/assets/<chapter>/`, and add the chapter to the index table. Do this as part of the task, not afterwards.
+
+## Series conventions
+
+These games form a series that builds toward a complex card/RPG. *The Knight*, a simple card game, is the first, and *The Wizard* comes next. Each game is its own MonoGame project in its own repository. Copy this section into each new game and update it there when a convention changes. When an earlier game's repository is available, treat it as read-only reference unless the owner asks for a change to it.
+
+### Repository layout
+
+- Repo-wide files sit at the root: `global.json`, `nuget.config`, `.config/dotnet-tools.json`, `.gitignore` and the `.slnx` solution.
+- The game project sits directly in `src/` (no per-project subfolder), and `tests/` holds the test projects, and `tools/` holds scripts that generate assets.
+- `docs/` holds what people read, including `lore/` and `making-of/`.
+- Screens are `IScene` classes in `src/Scenes/`. `src/Data/` loads `AppData`.
+
+### AppData-first design
+
+The game is defined by [`src/AppData/`](src/AppData/README.md); the source code is the engine that makes it work.
+
+- Put configuration, rules, lists, tuning values, text, colours and images in `AppData/`, as JSON wherever the content is data. Keep source files for code and logic.
+- When adding a feature, define its data first and have the code read it. Do not hard-code values that change what the game is.
+- A missing or misspelled setting is an error that names the file.
+- Files used across the whole game sit at the top level (`Game.json`, `Input.json`). Each screen has its own folder with its settings and images (`SGIntro/`, `TitleScreen/`).
+- Heroes, villains and other named characters go in `Actor/<Name>/`. Monsters go in `Mob/<Type>/`.
+- List new files and folders in `src/AppData/README.md`.
+- Publishing makes one self-contained executable.
+
+### Naming
+
+- Folders are PascalCase.
+- JSON property names are camelCase. Colours are `#RRGGBB`, times are in seconds and names ending in `Fraction` are parts of 1.
+- A character or mob folder holds a data file with the folder's name (`Mob/Rats/Rats.json`) and images named `<Name>-<View>.png` (`SirRoderick-Portrait.png`; views so far are `Portrait`, `FrontView` and `SideView`).
+- Data files are PascalCase, named after the screen or thing they describe (`Game.json`, `TitleScreen.json`, `TitleScreenArt.json`, `SirRoderick.json`). Match the case exactly in code, because macOS and Linux file systems can be case-sensitive.
+- The hero of *The Knight* is Sir Roderick. Always spell it "Sir Roderick".
+
+### Making-of journal
+
+- Follow [`docs/making-of/README.md`](docs/making-of/README.md): one numbered, dated chapter for each meaningful step, never renumbered, honest about what was verified.
+- End each game with a "What carries forward" chapter: the code, data formats, conventions and lessons the next game should take, and what it should leave behind.
+
+### Shared code
+
+Each game currently holds its own code. If a later game needs much of the same code (such as the scene system, the `AppData` loader or the studio intro), it may move into a common engine library in its own repository. Do that when a second game actually needs it, not before.
+
 ## Discover project context
 
 Before proposing or editing, inspect the smallest relevant set of files:
