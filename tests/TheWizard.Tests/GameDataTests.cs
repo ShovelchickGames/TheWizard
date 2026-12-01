@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using ShovelchickGames.Startup;
 using TheWizard.Data;
 using Xunit;
@@ -18,6 +19,7 @@ public class GameDataTests
         data.Load<GameSettings>("Game.json");
         data.Load<InputSettings>("Input.json");
         StudioIntroSettings intro = data.Load<StudioIntroSettings>("SGIntro/SGIntro.json");
+        DungineSettings dungine = data.Load<DungineSettings>("Dungine/Dungine.json");
         TitleSettings title = data.Load<TitleSettings>("TitleScreen/TitleScreen.json");
         BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
         FontFile font = data.Load<FontFile>(board.Font);
@@ -26,6 +28,8 @@ public class GameDataTests
         string[] assets =
         [
             intro.Ident.WordmarkImage,
+            dungine.Frames,
+            dungine.Sound,
             title.TopWordImage,
             title.MainWordImage,
             Assert.IsType<string>(title.AppearanceSound),
@@ -37,5 +41,10 @@ public class GameDataTests
             .. board.Style.Sleep.Pieces.Select(piece => piece.Image),
         ];
         Assert.All(assets, asset => Assert.True(File.Exists(Path.Combine(Root, asset)), asset));
+
+        using ZipArchive frames = ZipFile.OpenRead(Path.Combine(Root, dungine.Frames));
+        Assert.Equal(8.5, frames.Entries.Count / dungine.FramesPerSecond);
+        Assert.Equal(Enumerable.Range(0, frames.Entries.Count).Select(i => $"frame-{i:D4}.jpg"),
+            frames.Entries.Select(frame => frame.Name).Order(StringComparer.Ordinal));
     }
 }

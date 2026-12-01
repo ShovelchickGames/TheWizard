@@ -8,7 +8,7 @@ using TheWizard.Data;
 
 namespace TheWizard.Scenes;
 
-/// <summary>Plays the studio intro, holds its last frame, fades out, then moves to the title. A click or skip goes there at once.</summary>
+/// <summary>Plays the studio intro and fades out before the Dungine splash.</summary>
 internal sealed class StudioIntroScene : IScene
 {
     private readonly GraphicsDevice _device;
@@ -46,9 +46,8 @@ internal sealed class StudioIntroScene : IScene
         _time += elapsed;
         _intro.Advance(elapsed);
 
-        // The last update at full fade is drawn before the title replaces it.
         return input.SkipPressed || input.Clicked || _time > FadeStart + FadeDuration
-            ? new TitleScene(_device, _data)
+            ? DungineIntroScene.Start(_device, _data)
             : this;
     }
 

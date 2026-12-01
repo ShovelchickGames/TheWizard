@@ -6,7 +6,7 @@ Version 1.0.
 
 - There is no saved game, settings screen or way back to the title.
 - **Escape** quits at once, without asking.
-- A battle needs a mouse. A gamepad can only skip the intro and quit.
+- A battle needs a mouse. A gamepad can only skip the intros and quit.
 - There is no music, and the sound cannot be turned off in the game.
 - A loss starts again at the Rats, even if you had reached the Zombies.
 
@@ -20,7 +20,7 @@ Version 1.0.
 - An existing `AppData` folder is never updated. After getting a new version, delete it.
 - The game needs to write beside itself the first time, so it will not start from a folder that is read only, such as one under Program Files.
 - A mistake found after a file has been read, such as a deck of the wrong size, is reported without a line number.
-- `AppData.pak` is large, mostly from art for characters the game does not use yet.
+- `AppData.pak` is large, mostly from art for characters and mobs the game does not use yet.
 
 ## Platforms
 

@@ -62,6 +62,12 @@ These games form a series that builds toward a complex card/RPG. *The Knight*, a
 - `docs/` holds what people read, including `lore/` and `making-of/`.
 - Screens are `IScene` classes in `src/Scenes/`. `src/Data/` loads `AppData`.
 
+### Startup
+
+- A game starts with the Shovelchick Games intro (`SGIntro/`), then the Dungine splash (`Dungine/`), then its title screen.
+- Either intro can be skipped with a click or the skip keys and buttons in `Input.json`.
+- The Dungine splash is `DungineIntroScene`, played inside the game window from `Dungine/Dungine.json`: JPEG frames in a ZIP and a WAV soundtrack, extracted from `Dungine-Intro.mp4`. The MP4 stays in the repository but is left out of `AppData.pak`. Its sound pauses while the window is in the background.
+
 ### AppData-first design
 
 The game is defined by [`src/AppData/`](src/AppData/README.md); the source code is the engine that makes it work.

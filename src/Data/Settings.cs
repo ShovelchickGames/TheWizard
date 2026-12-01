@@ -45,6 +45,12 @@ internal sealed record InputBinding(Keys[] Keys, Buttons[] Buttons)
 internal sealed record StudioIntroSettings(
     float HoldSeconds, float FadeSeconds, Color FadeColor, ShovelchickIntroSettings Ident);
 
+/// <summary>AppData/Dungine/Dungine.json</summary>
+/// <param name="Frames">A ZIP archive of JPEG frames, named in playback order.</param>
+/// <param name="FramesPerSecond">The rate at which the frames were extracted.</param>
+/// <param name="Sound">The WAV soundtrack.</param>
+internal sealed record DungineSettings(string Frames, double FramesPerSecond, string Sound);
+
 /// <summary>AppData/TitleScreen/TitleScreen.json</summary>
 /// <param name="BackgroundColor">The screen's colour.</param>
 /// <param name="TopWordImage">The image of the upper word.</param>

@@ -12,6 +12,7 @@ The first playable version of *The Wizard*, a card battle game and the second in
 - **Lasting damage.** A wounded creature stays wounded.
 - **Mana that is spent.** Each cast uses mana until your turn ends.
 - **A random first turn.**
+- **A Dungine splash** after the studio intro. Click or press Space or Enter to skip it.
 - **A resizable window.**
 - **Sound** as the title appears and when Zap and Lightning Bolt hit.
 - **Editable game data.** The game comes as `TheWizard.exe` and `AppData.pak`; keep them together. When first run, it unpacks an `AppData` folder beside itself. Delete that folder after updating the game to get the new data.

@@ -17,6 +17,8 @@
 - A card face with a type bar, cost, name, summary and attack/defense, in its own font, with rounded corners.
 - A resizable window with a minimum size, scaling the board evenly.
 - Click to skip the studio intro, and to show the Play button early.
+- A Dungine splash, with its soundtrack, between the studio intro and the title. It can be skipped and its sound pauses while the window is in the background.
+- Data and art for further mobs and characters, kept for later and not yet in the game.
 - The game's data is published as `AppData.pak` beside the executable, unpacked to an editable `AppData/` folder when first run.
 - An error box naming the file, and the line where possible, when something fails to load.
 - Sounds for the title screen and for Zap and Lightning Bolt.

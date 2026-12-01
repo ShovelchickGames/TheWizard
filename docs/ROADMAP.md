@@ -10,7 +10,7 @@ These are the owner's stated aims, with no dates or promises.
 
 - A deck-building card game, growing toward a larger card RPG.
 - More card sets, which may have different themes.
-- The characters already kept in the game's data but not yet used.
+- The characters and mobs already kept in the game's data but not yet used.
 
 ## Ideas for the next game
 

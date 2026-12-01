@@ -81,3 +81,19 @@ Slime joined the mob library with five transparent front views. Blue, red, green
 The slime colors now have separate mob definitions and portraits. The slimes are made entirely of gel. Most trios stagger at least one member, and the rainbow trio stands in a row. Ogres, Kobolds, Hags, Skeletons, and Skeleton Warriors joined the library with front views and white-ringed portraits. The front bat now spreads its wings in the Bats portrait.
 
 Spiders joined the library with three distinct spiders in the portrait and a colorful swarm in the front view.
+
+The Dungine splash now plays between the Shovelchick Games intro and the game title. The game renders JPEG frames and plays the WAV soundtrack extracted from the reusable MP4.
+
+## Update: more to carry
+
+Two pieces added after this chapter was written are worth taking. `src/Scenes/DungineIntroScene.cs` plays a video as numbered JPEG frames in a ZIP with a WAV soundtrack, inside the game window; and `IScene.Pause` lets a scene stop its sound when the window loses focus. The new mobs are data and art only: each has an empty deck and no behavior.
+
+The build had no warnings or errors and all 34 tests passed.
+
+## Update: the Dungine splash is a series convention
+
+The owner confirmed on 2026-12-01 that every game in the series starts with the studio intro, then the Dungine splash, then the title. `AGENT.md` now says so under "Series conventions", so the next game should carry over `DungineIntroScene` and `AppData/Dungine/`.
+
+## Update: the video stays out of the pack
+
+At the owner's request `Dungine-Intro.mp4` is no longer packed into `AppData.pak`. It stays in the repository. The pack step in `src/TheWizard.csproj` now stages the files it wants first, which is how to leave anything else out. The build had no warnings or errors and all 34 tests passed. The pack went from 140.0 MB to 137.9 MB, without the video, and the published game ran for 30 seconds from an empty folder with no error output.

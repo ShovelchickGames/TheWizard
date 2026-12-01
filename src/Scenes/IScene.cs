@@ -23,4 +23,7 @@ internal interface IScene : IDisposable
 
     /// <summary>Draws the scene.</summary>
     void Draw();
+
+    /// <summary>Pauses resources that keep running while scene updates are suspended.</summary>
+    void Pause() { }
 }

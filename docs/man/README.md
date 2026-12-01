@@ -47,7 +47,7 @@ To make the two files above, see [Publishing](../../README.md#publishing).
 
 | Action | Mouse | Keyboard | Gamepad |
 | --- | --- | --- | --- |
-| Skip the studio intro | Click | Space or Enter | Start |
+| Skip the current intro | Click | Space or Enter | Start |
 | Show the Play button early | Click the title screen | None | None |
 | Cast a card | Drag it from your hand | None | None |
 | End the turn, press a button | Click | None | None |
@@ -59,7 +59,7 @@ A battle needs the mouse. The game pauses while its window is in the background.
 
 ## Starting a game
 
-The studio intro plays first. Then the title appears with a clunk, and after three seconds the **Play** button. A click brings the button up sooner; click it to start.
+The Shovelchick Games intro plays first, followed by the Dungine splash. The title then appears with a clunk, and the **Play** button appears three seconds later. A click brings the button up sooner. Click it to start.
 
 ![The title screen with the Play button](images/title.png)
 

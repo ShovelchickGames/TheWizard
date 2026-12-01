@@ -35,7 +35,7 @@ With the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) instal
 dotnet run --project src
 ```
 
-Click **Play**, drag a card from your hand to cast it, and click **End Turn**.
+The Shovelchick Games intro and the Dungine splash play first; each can be skipped. Click **Play**, drag a card from your hand to cast it, and click **End Turn**.
 
 ### The rules in brief
 
@@ -53,7 +53,7 @@ A loss, or beating the Zombies, starts again at the Rats. The [manual](docs/man/
 
 | Action | Mouse | Keyboard | Gamepad |
 | --- | --- | --- | --- |
-| Skip the studio intro | Click | Space or Enter | Start |
+| Skip the current intro (studio, then Dungine) | Click | Space or Enter | Start |
 | Show the Play button early | Click the title screen | None | None |
 | Cast a card | Drag it | None | None |
 | End the turn, press a button | Click | None | None |

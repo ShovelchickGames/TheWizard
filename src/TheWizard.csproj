@@ -51,9 +51,18 @@
     <None Update="AppData\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
+  <!-- The Dungine video is the source of the splash's frames and sound. The game does not play it. -->
   <Target Name="PackAppData" AfterTargets="Publish">
-    <ZipDirectory SourceDirectory="$(MSBuildProjectDirectory)/AppData"
-                  DestinationFile="$(PublishDir)AppData.pak" Overwrite="true" />
+    <PropertyGroup>
+      <PakStaging>$(IntermediateOutputPath)pak/</PakStaging>
+    </PropertyGroup>
+    <ItemGroup>
+      <PakFile Include="AppData/**/*" Exclude="AppData/Dungine/Dungine-Intro.mp4" />
+    </ItemGroup>
+    <!-- Staged afresh, so that a file since removed from AppData does not stay in the pack. -->
+    <RemoveDir Directories="$(PakStaging)" />
+    <Copy SourceFiles="@(PakFile)" DestinationFiles="@(PakFile->'$(PakStaging)%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ZipDirectory SourceDirectory="$(PakStaging)" DestinationFile="$(PublishDir)AppData.pak" Overwrite="true" />
   </Target>
 
 </Project>

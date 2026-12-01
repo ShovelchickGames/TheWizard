@@ -95,6 +95,13 @@ public class WizardGame : Game
     }
 
     /// <inheritdoc/>
+    protected override void OnDeactivated(object sender, EventArgs args)
+    {
+        _scene?.Pause();
+        base.OnDeactivated(sender, args);
+    }
+
+    /// <inheritdoc/>
     protected override void Draw(GameTime gameTime)
     {
         _scene?.Draw();

@@ -28,6 +28,11 @@ internal sealed class GameData(string root) : IDisposable
     private readonly Dictionary<string, Texture2D> _textures = [];
     private readonly Dictionary<string, SoundEffect?> _sounds = [];
 
+    /// <summary>Resolves an AppData path for assets read directly from disk.</summary>
+    /// <param name="file">The path inside AppData.</param>
+    /// <returns>The absolute asset path.</returns>
+    internal string AssetPath(string file) => Path.GetFullPath(Path.Combine(root, file));
+
     /// <summary>Reads a JSON file.</summary>
     /// <typeparam name="T">The shape of the file.</typeparam>
     /// <param name="file">The path inside AppData.</param>
