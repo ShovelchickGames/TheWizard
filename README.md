@@ -1,6 +1,8 @@
 <div align="center">
 
-  <h1>The Wizard</h1>
+  <img src=".github/repo/logo/TheWizard.png" alt="TheWizard">
+
+  <br/>
 
   ![Version](https://img.shields.io/badge/version-0.1-teal)&nbsp;
   ![LICENSE](https://img.shields.io/badge/license-apache-blue)&nbsp;
