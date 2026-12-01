@@ -4,7 +4,7 @@
 
   <br/>
 
-  ![Version](https://img.shields.io/badge/version-0.1-teal)&nbsp;
+  ![Version](https://img.shields.io/badge/version-1.0-teal)&nbsp;
   ![LICENSE](https://img.shields.io/badge/license-apache-blue)&nbsp;
   ![Platform](https://img.shields.io/badge/platform-windows-lightgrey)&nbsp;
 
@@ -23,7 +23,7 @@ A card battle game built with MonoGame. You play Mordenhalden, an old wizard who
 
 ## Status
 
-In development. Both battles can be played from start to finish against a computer opponent. There is no download, deck builder or saved game yet, and the manual is not written. It has been run on Windows only.
+Version 1.0. Both battles can be played from start to finish against a computer opponent. There is no download, deck builder or saved game yet, and the manual is not written. It has been run on Windows only.
 
 ## Playing
 
@@ -75,13 +75,13 @@ The first build downloads packages from nuget.org and restores MonoGame's conten
 
 ### Publishing
 
-Publishing makes one self-contained executable, with the .NET runtime and the game's data inside it:
+Publishing makes a self-contained executable, with the .NET runtime inside it, and `AppData.pak`, which holds the game's data:
 
 ```powershell
 dotnet publish src -c Release -r win-x64
 ```
 
-The file is written to `src/bin/Release/net11.0/win-x64/publish/TheWizard.exe`. The warning `NETSDK1244` is expected: it is about the setting that puts the game's data inside the file. The `osx-arm64` and `osx-x64` targets have not been tried for this game.
+The two files are written to `src/bin/Release/net11.0/win-x64/publish/`; share them together. The first time the game runs, it unpacks `AppData.pak` to an `AppData` folder beside itself and plays from those files, so they can be edited. Later runs leave the folder as it is. After updating the game, or to get the original files back, delete the folder. A mistake in one of the files brings up an error box naming it. The warning `NETSDK1244` is expected: it is about the setting that unpacks the executable's own files. The `osx-arm64` and `osx-x64` targets have not been tried for this game.
 
 ## How it is put together
 
@@ -100,7 +100,7 @@ The game is defined by the data in [`src/AppData/`](src/AppData/README.md): rule
 
 ## More reading
 
-- [Release notes](docs/rn/rn0.1.md): what is in version 0.1
+- [Release notes](docs/rn/rn1.0.md): what is in version 1.0
 - [The Making of The Wizard](docs/making-of/README.md): the development journal
 - [Lore](docs/lore/README.md): Mordenhalden, the Necroforest and Cravenwest
 

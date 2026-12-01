@@ -2,6 +2,7 @@
 // 261130_documentation
 
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using TheWizard.Data;
 
@@ -15,7 +16,9 @@ namespace TheWizard.Scenes;
 /// <param name="from">Where the card was, in design pixels.</param>
 /// <param name="to">The middle of the target.</param>
 /// <param name="texture">Gets an image by its path inside AppData.</param>
-internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 to, Func<string, Texture2D> texture)
+/// <param name="impactSound">A shared sound played once at impact.</param>
+internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 to, Func<string, Texture2D> texture,
+    SoundEffect? impactSound)
 {
     private float _time;
 
@@ -27,7 +30,13 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
 
     /// <summary>Moves the animation forward.</summary>
     /// <param name="elapsed">Time since the previous call.</param>
-    public void Advance(TimeSpan elapsed) => _time += (float)elapsed.TotalSeconds;
+    public void Advance(TimeSpan elapsed)
+    {
+        float previous = _time;
+        _time += (float)elapsed.TotalSeconds;
+        if (previous < effect.FlightSeconds && Impacted)
+            impactSound?.Play();
+    }
 
     /// <summary>Draws the current frame.</summary>
     /// <param name="sprites">A sprite batch that has begun.</param>
@@ -143,7 +152,7 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
         {
             float head = Math.Min(1, _time / effect.FlightSeconds);
             DrawJaggedLine(sprites, pixel, Vector2.Lerp(from, to, Math.Max(0, head - arc.LengthFraction)),
-                Vector2.Lerp(from, to, head), arc, random, opacity);
+                Vector2.Lerp(from, to, head), arc, random, opacity, Math.Clamp(arc.BranchDepth, 0, 2));
         }
 
         if (!Impacted)
@@ -155,13 +164,13 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
             float angle = (i + random.NextSingle() * 0.7f) * MathHelper.TwoPi / 5;
             var direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
             Vector2 end = to + direction * (radius * (0.5f + random.NextSingle() * 0.5f));
-            DrawJaggedLine(sprites, pixel, to, end, arc, random, opacity);
+            DrawJaggedLine(sprites, pixel, to, end, arc, random, opacity, 1);
         }
     }
 
     /// <summary>Draws a jagged line with both endpoints locked in place.</summary>
     private static void DrawJaggedLine(SpriteBatch sprites, Texture2D pixel, Vector2 start, Vector2 end,
-        ElectricArcStyle arc, Random random, float opacity)
+        ElectricArcStyle arc, Random random, float opacity, int branchDepth)
     {
         Vector2 span = end - start;
         float length = span.Length();
@@ -170,20 +179,24 @@ internal sealed class SpellAnimation(SpellEffect effect, Vector2 from, Vector2 t
 
         var normal = new Vector2(-span.Y, span.X) / length;
         int segments = Math.Max(2, (int)MathF.Ceiling(length / 34));
-        float spread = Math.Min(arc.Width * 4, length * 0.15f);
+        float spread = Math.Min(arc.Width * (branchDepth == 2 ? 8 : 4), length * 0.15f);
+        int nextBranch = 1;
         Vector2 previous = start;
         for (int i = 1; i <= segments; i++)
         {
             Vector2 point = i == segments ? end
-                : Vector2.Lerp(start, end, (float)i / segments) + normal * ((2 * random.NextSingle() - 1) * spread);
+                : Vector2.Lerp(start, end, (i + random.NextSingle() * 0.5f - 0.25f) / segments)
+                    + normal * ((2 * random.NextSingle() - 1) * spread);
             DrawArcSegment(sprites, pixel, previous, point, arc, opacity);
-            if (i < segments && i % 3 == 1)
+            if (branchDepth > 0 && i < segments && i == nextBranch)
             {
                 float side = random.NextSingle() < 0.5f ? -1 : 1;
-                Vector2 elbow = point + span / segments * 0.3f + normal * (spread * side);
-                Vector2 tip = elbow + span / segments * 0.7f + normal * (spread * side * 0.4f);
-                DrawArcSegment(sprites, pixel, point, elbow, arc, opacity * 0.55f);
-                DrawArcSegment(sprites, pixel, elbow, tip, arc, opacity * 0.32f);
+                float reach = spread * (1 + random.NextSingle()) * branchDepth;
+                Vector2 tip = point + span / length * reach * (0.35f + random.NextSingle())
+                    + normal * (reach * side);
+                DrawJaggedLine(sprites, pixel, point, tip, arc with { Width = arc.Width * 0.55f },
+                    random, opacity * 0.68f, branchDepth - 1);
+                nextBranch += random.Next(2, 5);
             }
 
             previous = point;

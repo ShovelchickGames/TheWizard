@@ -14,7 +14,7 @@ namespace TheWizard;
 public class WizardGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
-    private readonly GameData _data = new(Path.Combine(AppContext.BaseDirectory, "AppData"));
+    private readonly GameData _data;
     private readonly GameSettings _settings;
     private readonly InputSettings _input;
     private IScene? _scene;
@@ -24,6 +24,8 @@ public class WizardGame : Game
     /// <summary>Reads the window and input settings.</summary>
     public WizardGame()
     {
+        // Found here rather than in the field, so that SDL is already running if an error box is needed.
+        _data = new GameData(AppDataFolder.Locate());
         _settings = _data.Load<GameSettings>("Game.json");
         _input = _data.Load<InputSettings>("Input.json");
         _graphics = new GraphicsDeviceManager(this)

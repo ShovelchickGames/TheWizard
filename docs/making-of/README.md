@@ -13,6 +13,10 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 005 | 2026-11-30 | [A hundred cards](005-hundred-cards.md) | The first set grows to 100 cards and the four decks are rebuilt. |
 | 006 | 2026-11-30 | [Fireball in flight](006-fireball-in-flight.md) | Fireball leaves drifting smoke and breaks into a flash and scattering embers. |
 | 007 | 2026-11-30 | [Zap and Lightning Bolt](007-electrical-spells.md) | Two electrical spells get distinct cast and impact animations. |
+| 008 | 2026-12-01 | [Simpler portrait borders](008-portrait-borders.md) | All four portraits keep a single white ring. |
+| 009 | 2026-12-01 | [Data you can edit](009-appdata-export.md) | The published game writes its data out beside itself. |
+| 010 | 2026-12-01 | [A clunk for the title](010-title-clunk.md) | A short impact plays as the title appears. |
+| 011 | 2026-12-01 | [The data moves out of the executable](011-appdata-pack.md) | The data ships as `AppData.pak` beside the game. |
 
 > Add a new row at the bottom of this table whenever you add a chapter.
 

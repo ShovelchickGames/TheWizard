@@ -72,7 +72,8 @@ The game is defined by [`src/AppData/`](src/AppData/README.md); the source code 
 - Files used across the whole game sit at the top level (`Game.json`, `Input.json`). Each screen has its own folder with its settings and images (`SGIntro/`, `TitleScreen/`).
 - Heroes, villains and other named characters go in `Actor/<Name>/`. Monsters go in `Mob/<Type>/`.
 - List new files and folders in `src/AppData/README.md`.
-- Publishing makes one self-contained executable.
+- Publishing makes a self-contained executable and `AppData.pak`, a zip of `AppData/`, beside it. `AppData/` is not embedded in the executable.
+- The first time it runs, a published game unpacks `AppData.pak` to `AppData/` beside itself; it reads that folder and never writes to it again.
 
 ### Naming
 

@@ -357,7 +357,7 @@ public class MatchTests
         }
     }
 
-    /// <summary>Every effect a card names loads, and its images exist.</summary>
+    /// <summary>Every effect a card names loads, and its assets exist.</summary>
     [Fact]
     public void ShippedSpellEffectsLoad()
     {
@@ -378,6 +378,9 @@ public class MatchTests
             {
                 Assert.InRange(arc.LengthFraction, float.Epsilon, 1);
                 Assert.True(arc.Width > 0 && arc.ImpactRadius > 0, file);
+                Assert.InRange(arc.BranchDepth, 0, 2);
+                string sound = Assert.IsType<string>(effect.ImpactSound);
+                Assert.True(File.Exists(Path.Combine(root, sound)), sound);
             }
 
             string?[] images = [effect.Projectile?.Image, effect.Trail?.Image, effect.Sparks?.Image,

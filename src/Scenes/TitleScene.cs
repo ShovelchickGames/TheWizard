@@ -2,6 +2,7 @@
 // 261130_documentation
 
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using TheWizard.Data;
 
@@ -19,6 +20,8 @@ internal sealed class TitleScene : IScene
     private readonly Texture2D _topWord;
     private readonly Texture2D _mainWord;
     private readonly Texture2D _playButton;
+    private readonly SoundEffect? _appearanceSound;
+    private bool _hasDrawnTitle;
     private TimeSpan _time;
 
     /// <summary>Loads the title screen.</summary>
@@ -33,6 +36,8 @@ internal sealed class TitleScene : IScene
         _topWord = data.LoadTexture(device, _settings.TopWordImage);
         _mainWord = data.LoadTexture(device, _settings.MainWordImage);
         _playButton = data.LoadTexture(device, _settings.PlayButton.Image);
+        if (_settings.AppearanceSound is { } sound)
+            _appearanceSound = data.LoadSound(sound);
     }
 
     /// <inheritdoc/>
@@ -93,12 +98,18 @@ internal sealed class TitleScene : IScene
 
         _sprites.End();
 
+        if (!_hasDrawnTitle)
+        {
+            _hasDrawnTitle = true;
+            _appearanceSound?.Play();
+        }
+
         void DrawCentred(Texture2D image, float y, float imageScale) => _sprites.Draw(image,
             new Vector2((view.Width - image.Width * imageScale) / 2, y), null, Color.White, 0,
             Vector2.Zero, imageScale, SpriteEffects.None, 0);
     }
 
-    // The textures belong to GameData.
+    // The textures and sound belong to GameData.
     /// <inheritdoc/>
     public void Dispose() => _sprites.Dispose();
 }

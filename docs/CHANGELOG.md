@@ -1,12 +1,12 @@
 # The Wizard: Changelog
 
-## Version 0.1.0.0 (2026-11-30)
+## Version 1.0.0.0 (2026-12-01)
 
-> Please see the [release notes](rn/rn0.1.md) for more details.
+> Please see the [release notes](rn/rn1.0.md) for more details.
 
 ### Added
 
-- MonoGame DesktopGL project on .NET 11 and C# 15, set up the way *The Knight* was left: studio intro, title screen, AppData loading, tests and publishing as a single self-contained executable.
+- MonoGame DesktopGL project on .NET 11 and C# 15, set up the way *The Knight* was left: studio intro, title screen, AppData loading, tests and publishing as a self-contained executable.
 - Card battle against the Rats and then the Zombies, with Mordenhalden as the player.
 - Spells: damage to an enemy creature, and extra defense for one of your own until your next turn.
 - A set of 100 cards in `AppData/Set/TheWizard.json`; any further set file is read automatically.
@@ -17,6 +17,8 @@
 - A card face with a type bar, cost, name, summary and attack/defense, in its own font, with rounded corners.
 - A resizable window with a minimum size, scaling the board evenly.
 - Click to skip the studio intro, and to show the Play button early.
+- The game's data is published as `AppData.pak` beside the executable, unpacked to an editable `AppData/` folder when first run.
+- An error box naming the file, and the line where possible, when something fails to load.
 - World-building documents in `docs/lore/` and a development journal in `docs/making-of/`.
 
 ### Changed from *The Knight*

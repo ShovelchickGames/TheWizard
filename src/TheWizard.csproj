@@ -8,6 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RollForward>Major</RollForward>
     <AssemblyName>TheWizard</AssemblyName>
+    <Version>1.0.0.0</Version>
     <RootNamespace>TheWizard</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PublishReadyToRun>false</PublishReadyToRun>
@@ -15,8 +16,10 @@
   </PropertyGroup>
 
   <!--
-    Publishing makes one self-contained executable: the .NET runtime, native libraries, AppData and
-    content are all inside it, and are unpacked to a temporary folder when the game starts.
+    Publishing makes a self-contained executable and, beside it, AppData.pak. The .NET runtime, native
+    libraries and content are inside the executable, and are unpacked to a temporary folder when the game
+    starts. AppData is not: it is zipped into AppData.pak, which the game unpacks beside itself the first
+    time it runs (see Data/AppDataFolder.cs).
     These settings apply to "dotnet publish" only, so builds keep AppData as editable files.
     Pick the platform with -r win-x64, osx-arm64 or osx-x64; without it, the current one is used.
   -->
@@ -43,9 +46,14 @@
     <InternalsVisibleTo Include="TheWizard.Tests" />
   </ItemGroup>
 
-  <!-- The files that define the game, copied beside the executable. -->
+  <!-- The files that define the game, copied beside a built executable. Publishing packs them instead. -->
   <ItemGroup>
-    <None Update="AppData\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="AppData\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
+
+  <Target Name="PackAppData" AfterTargets="Publish">
+    <ZipDirectory SourceDirectory="$(MSBuildProjectDirectory)/AppData"
+                  DestinationFile="$(PublishDir)AppData.pak" Overwrite="true" />
+  </Target>
 
 </Project>

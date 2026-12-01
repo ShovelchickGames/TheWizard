@@ -7,7 +7,8 @@ using System.Runtime.InteropServices;
 namespace TheWizard;
 
 /// <summary>
-/// Sets limits on the game window that MonoGame does not offer, through the SDL library it runs on.
+/// What MonoGame does not offer, done through the SDL library it runs on: a smallest window size and a
+/// message box.
 /// </summary>
 internal static class WindowLimits
 {
@@ -21,6 +22,15 @@ internal static class WindowLimits
     /// <param name="height">The least height in pixels.</param>
     public static void SetMinimumSize(IntPtr window, int width, int height) =>
         SDL_SetWindowMinimumSize(window, width, height);
+
+    /// <summary>Shows a message in an error box of its own and waits for it to be closed.</summary>
+    /// <param name="title">The box's title.</param>
+    /// <param name="message">What went wrong.</param>
+    public static void ShowError(string title, string message)
+    {
+        const uint errorIcon = 0x10;
+        _ = SDL_ShowSimpleMessageBox(errorIcon, title, message, IntPtr.Zero);
+    }
 
     // MonoGame ships SDL under a different file name on each system.
     /// <summary>Loads SDL by its name on this system.</summary>
@@ -41,4 +51,11 @@ internal static class WindowLimits
 
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_SetWindowMinimumSize(IntPtr window, int minWidth, int minHeight);
+
+    [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int SDL_ShowSimpleMessageBox(
+        uint flags,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string title,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string message,
+        IntPtr window);
 }

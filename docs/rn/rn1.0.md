@@ -1,6 +1,6 @@
-# The Wizard: Version 0.1 release notes
+# The Wizard: Version 1.0 release notes
 
-The first playable version of *The Wizard*, a card battle game and the second in the series. You are Mordenhalden, an old wizard who defends the Necroforest. It is still in development and has not been released for download.
+The first playable version of *The Wizard*, a card battle game and the second in the series. You are Mordenhalden, an old wizard who defends the Necroforest. It has not been released for download.
 
 ## What's in this version
 
@@ -13,6 +13,7 @@ The first playable version of *The Wizard*, a card battle game and the second in
 - **Mana that is spent.** Each cast uses mana until your turn ends.
 - **A random first turn.**
 - **A resizable window.**
+- **Editable game data.** The game comes as `TheWizard.exe` and `AppData.pak`; keep them together. When first run, it unpacks an `AppData` folder beside itself. Delete that folder after updating the game to get the new data.
 
 ## How to play
 

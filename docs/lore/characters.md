@@ -2,21 +2,21 @@
 
 ## Mordenhalden
 
-**Canon.** An old wizard who defends the Necroforest. He taught Shegobeth before the Lich Queen drew his apprentice into her service. He saw what Shegobeth became and knows the danger Shegobeth now poses to the forest. Even after the betrayal, Mordenhalden believes there is still some good in him. He stands against his former apprentice without giving up hope of bringing him back. Source: [`Mordenhalden.json`](../../src/AppData/Actor/Mordenhalden/Mordenhalden.json).
+**Canon.** An old wizard who defends the Necroforest. He taught Shagobeth before the Lich Queen drew his apprentice into her service. He saw what Shagobeth became and knows the danger Shagobeth now poses to the forest. Even after the betrayal, Mordenhalden believes there is still some good in him. He stands against his former apprentice without giving up hope of bringing him back. Source: [`Mordenhalden.json`](../../src/AppData/Actor/Mordenhalden/Mordenhalden.json).
 
 **Shipped depiction.** The art shows a long grey beard, bushy brows, a weathered face, a tall, wide-brimmed blue hat with a frayed edge, and a blue stitched cloak. Portrait, front and side views are in [`src/AppData/Actor/Mordenhalden/`](../../src/AppData/Actor/Mordenhalden/).
 
 **Open.** His age, his title, how he learned his craft, and why the Necroforest is his to defend.
 
-## Shegobeth
+## Shagobeth
 
 **Canon.** Mordenhalden's former apprentice, now in the Lich Queen's service and a danger to the Necroforest. Mordenhalden believes some good remains in him. Source: [`Mordenhalden.json`](../../src/AppData/Actor/Mordenhalden/Mordenhalden.json). He does not appear in the game yet.
 
-**Open.** Appearance, what drew him away, whether he can be saved, and the [spelling of his name](canon.md#open-questions).
+**Open.** Appearance, what drew him away, and whether he can be saved.
 
 ## The Lich Queen
 
-**Canon.** She drew Shegobeth into her service. Source: [`Mordenhalden.json`](../../src/AppData/Actor/Mordenhalden/Mordenhalden.json). She does not appear in the game yet.
+**Canon.** She drew Shagobeth into her service. Source: [`Mordenhalden.json`](../../src/AppData/Actor/Mordenhalden/Mordenhalden.json). She does not appear in the game yet.
 
 **Open.** Her name, aims and powers, and her hold on the Necroforest.
 

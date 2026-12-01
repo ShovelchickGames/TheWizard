@@ -2,7 +2,7 @@
 
 The files here define the game. The code in the rest of `src/` is the engine that reads them.
 
-The folder is copied beside the executable on every build. A missing or misspelled setting stops the game with an error that names the file.
+The folder is copied beside the executable on every build. Publishing zips it into `AppData.pak` beside the executable, and the game unpacks that the first time it runs; later runs leave the folder as it is. Delete the whole folder to get the originals, or an updated game's data. A missing or misspelled setting stops the game with an error box that names the file, and the line where it can.
 
 | File or folder | What it defines |
 | --- | --- |
@@ -20,9 +20,10 @@ The folder is copied beside the executable on every build. A missing or misspell
 | `Input.json` | Keys and gamepad buttons for skip and quit. A click also skips the studio intro. |
 | `SGIntro/SGIntro.json` | Hold and fade after the intro, and its timing, colours and body outline. |
 | `SGIntro/ShovelchickGames.png` | The studio name. |
-| `TitleScreen/TitleScreen.json` | Images, background, layout and the Play button's delay and size. |
+| `TitleScreen/TitleScreen.json` | Images, background, layout, title sound and the Play button's delay and size. |
 | `TitleScreen/TitleScreenArt.json` | Wording, font and colours of the title images. |
 | `TitleScreen/*.png` | The title words and the Play button. |
+| `TitleScreen/Clunk.wav` | The sound played when the title first appears. |
 
 Each screen has its own folder for its settings and artwork. Files used across the whole game stay at the top level. Paths inside the JSON files are relative to `AppData/`.
 

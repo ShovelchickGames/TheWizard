@@ -18,6 +18,8 @@ Some of these use TheKnight namespaces and internal types, so moving them means 
 
 - Remove the circles around the portraits, and have them drawn in game.
 
+- Engine name, gametitle.pak
 
 - A good way to test new sets
 - Colors (cards, actors)
+- Colored circles

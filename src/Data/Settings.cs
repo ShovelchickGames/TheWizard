@@ -53,6 +53,7 @@ internal sealed record StudioIntroSettings(
 /// <param name="MaxHeightFraction">The most of the window's height the title may take.</param>
 /// <param name="WordGapFraction">The gap between the words as a part of the upper word's height.</param>
 /// <param name="PlayButton">The Play button.</param>
+/// <param name="AppearanceSound">Optional WAV file played when the title appears.</param>
 internal sealed record TitleSettings(
     Color BackgroundColor,
     string TopWordImage,
@@ -60,7 +61,8 @@ internal sealed record TitleSettings(
     float MainWordWidthFraction,
     float MaxHeightFraction,
     float WordGapFraction,
-    PlayButtonSettings PlayButton);
+    PlayButtonSettings PlayButton,
+    string? AppearanceSound = null);
 
 /// <summary>The Play button on the title screen.</summary>
 /// <param name="Image">The button's image.</param>
@@ -203,9 +205,11 @@ internal sealed record CornerStyle(int Card, int Slot, int CardBack);
 /// <param name="Bursts">The images that swell and fade at the target, drawn in order.</param>
 /// <param name="Sparks">The pieces thrown outward.</param>
 /// <param name="ElectricArc">Optional electrical discharge drawn between the hand and target.</param>
+/// <param name="ImpactSound">Optional WAV file played when the spell hits.</param>
 internal sealed record SpellEffect(
     float FlightSeconds, float ArcHeight, ProjectileStyle? Projectile, TrailStyle? Trail,
-    float ExplosionSeconds, BurstStyle[] Bursts, SparkStyle? Sparks, ElectricArcStyle? ElectricArc = null);
+    float ExplosionSeconds, BurstStyle[] Bursts, SparkStyle? Sparks, ElectricArcStyle? ElectricArc = null,
+    string? ImpactSound = null);
 
 /// <summary>A flickering discharge with a bright core and a colored halo.</summary>
 /// <param name="LengthFraction">How much of the hand-to-target path the charge occupies.</param>
@@ -213,8 +217,9 @@ internal sealed record SpellEffect(
 /// <param name="ImpactRadius">How far the discharge reaches around the target.</param>
 /// <param name="CoreColor">Color at the center of the discharge.</param>
 /// <param name="GlowColor">Color around the core.</param>
+/// <param name="BranchDepth">How many levels of branches the main strike can grow.</param>
 internal sealed record ElectricArcStyle(
-    float LengthFraction, float Width, float ImpactRadius, Color CoreColor, Color GlowColor);
+    float LengthFraction, float Width, float ImpactRadius, Color CoreColor, Color GlowColor, int BranchDepth = 1);
 
 /// <summary>The flying part of a spell.</summary>
 /// <param name="Image">The image's path inside AppData.</param>

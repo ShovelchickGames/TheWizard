@@ -10,7 +10,7 @@ public class GameDataTests
     private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "AppData");
 
     [Fact]
-    public void ShippedFilesLoadAndTheirImagesExist()
+    public void ShippedFilesLoadAndTheirAssetsExist()
     {
         using var data = new GameData(Root);
 
@@ -22,11 +22,12 @@ public class GameDataTests
         FontFile font = data.Load<FontFile>(board.Font);
         MatchSettings match = data.Load<MatchSettings>("Match.json");
 
-        string[] images =
+        string[] assets =
         [
             intro.Ident.WordmarkImage,
             title.TopWordImage,
             title.MainWordImage,
+            Assert.IsType<string>(title.AppearanceSound),
             title.PlayButton.Image,
             match.Player.Portrait,
             .. match.Opponents.Select(opponent => opponent.Portrait),
@@ -34,6 +35,6 @@ public class GameDataTests
             .. data.Load<FontFile>(board.CardFont).Atlases.Select(atlas => atlas.Image),
             .. board.Style.Sleep.Pieces.Select(piece => piece.Image),
         ];
-        Assert.All(images, image => Assert.True(File.Exists(Path.Combine(Root, image)), image));
+        Assert.All(assets, asset => Assert.True(File.Exists(Path.Combine(Root, asset)), asset));
     }
 }

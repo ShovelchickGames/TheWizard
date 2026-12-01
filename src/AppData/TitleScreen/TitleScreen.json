@@ -2,6 +2,7 @@
   "backgroundColor": "#FFFFFF",
   "topWordImage": "TitleScreen/The.png",
   "mainWordImage": "TitleScreen/Wizard.png",
+  "appearanceSound": "TitleScreen/Clunk.wav",
   "mainWordWidthFraction": 0.9,
   "maxHeightFraction": 0.9,
   "wordGapFraction": 0.45,

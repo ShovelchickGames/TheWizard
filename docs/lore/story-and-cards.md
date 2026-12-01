@@ -4,11 +4,11 @@
 
 | When | Status | Event |
 | --- | --- | --- |
-| Before the game | Canon | Mordenhalden teaches Shegobeth. |
-| Before the game | Canon | The Lich Queen draws Shegobeth into her service. |
+| Before the game | Canon | Mordenhalden teaches Shagobeth. |
+| Before the game | Canon | The Lich Queen draws Shagobeth into her service. |
 | First battle | Canon | Mordenhalden fights the Rats. |
 | Second battle | Canon | Having won, Mordenhalden fights the Zombies. |
-| Afterwards | Open | What follows, and whether Shegobeth appears. |
+| Afterwards | Open | What follows, and whether Shagobeth appears. |
 
 ## The first set
 

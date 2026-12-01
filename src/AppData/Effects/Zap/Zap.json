@@ -6,6 +6,7 @@
   "explosionSeconds": 0.17,
   "bursts": [],
   "sparks": null,
+  "impactSound": "Effects/Zap/Crackle.wav",
   "electricArc": {
     "lengthFraction": 0.21,
     "width": 2.5,

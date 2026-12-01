@@ -210,8 +210,10 @@ internal sealed class GameBoardScene : IScene
             Rectangle from = caster == Side.Player
                 ? HandBounds(hand, count)
                 : RowBounds(hand, count, Layout.OpponentHandY, Layout.OpponentCardWidth, Layout.OpponentCardHeight);
-            _animation = new SpellAnimation(_data.Load<SpellEffect>(file), from.Center.ToVector2(),
-                SlotBounds(target, slot).Center.ToVector2(), image => _data.LoadTexture(_device, image));
+            SpellEffect effect = _data.Load<SpellEffect>(file);
+            _animation = new SpellAnimation(effect, from.Center.ToVector2(), SlotBounds(target, slot).Center.ToVector2(),
+                image => _data.LoadTexture(_device, image),
+                effect.ImpactSound is { } sound ? _data.LoadSound(sound) : null);
             _struck = (target, slot, targetCard, defense);
         }
 

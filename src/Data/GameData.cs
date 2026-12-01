@@ -5,12 +5,13 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using TheWizard.Rules;
 
 namespace TheWizard.Data;
 
-/// <summary>Reads the files in the AppData folder that define the game. Owns the textures it loads.</summary>
+/// <summary>Reads the files in the AppData folder that define the game. Owns loaded textures and sounds.</summary>
 /// <param name="root">The path of the AppData folder.</param>
 internal sealed class GameData(string root) : IDisposable
 {
@@ -25,6 +26,7 @@ internal sealed class GameData(string root) : IDisposable
     };
 
     private readonly Dictionary<string, Texture2D> _textures = [];
+    private readonly Dictionary<string, SoundEffect?> _sounds = [];
 
     /// <summary>Reads a JSON file.</summary>
     /// <typeparam name="T">The shape of the file.</typeparam>
@@ -35,7 +37,7 @@ internal sealed class GameData(string root) : IDisposable
     /// </exception>
     public T Load<T>(string file)
     {
-        string path = Path.Combine(root, file);
+        string path = Path.GetFullPath(Path.Combine(root, file));
         try
         {
             using FileStream stream = File.OpenRead(path);
@@ -44,8 +46,27 @@ internal sealed class GameData(string root) : IDisposable
         }
         catch (JsonException error)
         {
-            throw new InvalidDataException($"{path} is not valid: {error.Message}", error);
+            throw new InvalidDataException(Describe(path, error), error);
         }
+    }
+
+    /// <summary>Says which file is wrong, at which line, and why.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="error">What the JSON reader found.</param>
+    /// <returns>The message shown to the person who has to fix it.</returns>
+    private static string Describe(string path, JsonException error)
+    {
+        // The reader counts lines from zero, and repeats its position at the end of its message.
+        string reason = error.Message;
+        foreach (string position in new[] { " Path: ", " LineNumber: " })
+        {
+            int at = reason.IndexOf(position, StringComparison.Ordinal);
+            if (at >= 0)
+                reason = reason[..at];
+        }
+
+        string line = error.LineNumber is { } number ? $", line {number + 1}" : "";
+        return $"{path}{line} is not valid.\n{reason}";
     }
 
     /// <summary>Reads every set in the Set folder as one library, so a new set only needs its file.</summary>
@@ -114,11 +135,47 @@ internal sealed class GameData(string root) : IDisposable
         if (!_textures.TryGetValue(file, out Texture2D? texture))
         {
             using FileStream stream = File.OpenRead(Path.Combine(root, file));
-            texture = Texture2D.FromStream(device, stream, DefaultColorProcessors.PremultiplyAlpha);
+            try
+            {
+                texture = Texture2D.FromStream(device, stream, DefaultColorProcessors.PremultiplyAlpha);
+            }
+            catch (Exception error) when (error is InvalidOperationException or ArgumentException)
+            {
+                throw new InvalidDataException(
+                    $"{Path.GetFullPath(Path.Combine(root, file))} is not an image the game can read.\n{error.Message}", error);
+            }
             _textures.Add(file, texture);
         }
 
         return texture;
+    }
+
+    /// <summary>Loads or reuses a WAV sound effect owned by this loader.</summary>
+    /// <param name="file">The path inside AppData.</param>
+    /// <returns>The loaded sound, or null if there is no audio device.</returns>
+    public SoundEffect? LoadSound(string file)
+    {
+        if (_sounds.TryGetValue(file, out SoundEffect? sound))
+            return sound;
+
+        string path = Path.Combine(root, file);
+        using FileStream stream = File.OpenRead(path);
+        try
+        {
+            sound = SoundEffect.FromStream(stream);
+        }
+        catch (NoAudioHardwareException)
+        {
+            sound = null;
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or NotSupportedException)
+        {
+            throw new InvalidDataException(
+                $"{Path.GetFullPath(path)} is not a WAV sound the game can read.\n{error.Message}", error);
+        }
+
+        _sounds.Add(file, sound);
+        return sound;
     }
 
     /// <inheritdoc/>
@@ -127,6 +184,9 @@ internal sealed class GameData(string root) : IDisposable
         foreach (Texture2D texture in _textures.Values)
             texture.Dispose();
         _textures.Clear();
+        foreach (SoundEffect? sound in _sounds.Values)
+            sound?.Dispose();
+        _sounds.Clear();
     }
 
     /// <summary>Reads colours written as "#RRGGBB".</summary>

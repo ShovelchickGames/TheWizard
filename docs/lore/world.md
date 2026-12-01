@@ -2,7 +2,7 @@
 
 ## The Necroforest
 
-**Canon.** A forest that Mordenhalden defends, endangered by what Shegobeth has become. Source: [`Mordenhalden.json`](../../src/AppData/Actor/Mordenhalden/Mordenhalden.json).
+**Canon.** A forest that Mordenhalden defends, endangered by what Shagobeth has become. Source: [`Mordenhalden.json`](../../src/AppData/Actor/Mordenhalden/Mordenhalden.json).
 
 **Open.** Its geography, inhabitants and history, how it got its name, and where it lies in relation to the Kingdom of Cravenwest.
 
@@ -23,5 +23,5 @@
 Not approved. Each would tie the two battles to the premise in a different way.
 
 - **The Lich Queen's scouts (recommended).** The Rats flee ahead of her dead, and the Zombies are the first of them to reach the trees. The two battles become a warning and then an arrival.
-- **Shegobeth's practice.** The Zombies are Shegobeth's work, done badly on purpose or not. This gives Mordenhalden an early sign that some good remains.
+- **Shagobeth's practice.** The Zombies are Shagobeth's work, done badly on purpose or not. This gives Mordenhalden an early sign that some good remains.
 - **No connection.** The forest is simply dangerous. This keeps the first game small and leaves the Lich Queen for later.
