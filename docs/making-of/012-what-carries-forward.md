@@ -71,3 +71,7 @@ The next game in the series, in its own repository.
 ## Update
 
 Jeffery and Grogorth the Destroyer joined the actor library. Jeffery sits in his front view, and Grogorth wears a faded olive tunic with muddy stains. Each actor has a portrait with a single white ring and transparent front and side sprites.
+
+The Rats and Zombies also got transparent front views for future dungeon encounters. The three zombies keep their poses from the portrait, and the rats surge forward as a swarm.
+
+Bats joined the mob library with a white-ringed portrait and a transparent front view of a colony in flight.
