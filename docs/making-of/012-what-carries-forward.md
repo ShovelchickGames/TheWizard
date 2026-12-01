@@ -75,3 +75,5 @@ Jeffery and Grogorth the Destroyer joined the actor library. Jeffery sits in his
 The Rats and Zombies also got transparent front views for future dungeon encounters. The three zombies keep their poses from the portrait, and the rats surge forward as a swarm.
 
 Bats joined the mob library with a white-ringed portrait and a transparent front view of a colony in flight.
+
+Slime joined the mob library with five transparent front views. Blue, red, green, purple, and rainbow each have their own trio, with different silhouettes and details within each group.
