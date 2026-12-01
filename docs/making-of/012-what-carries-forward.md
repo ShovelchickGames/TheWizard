@@ -79,3 +79,5 @@ Bats joined the mob library with a white-ringed portrait and a transparent front
 Slime joined the mob library with five transparent front views. Blue, red, green, purple, and rainbow each have their own trio, with different silhouettes and details within each group.
 
 The slime colors now have separate mob definitions and portraits. The slimes are made entirely of gel. Most trios stagger at least one member, and the rainbow trio stands in a row. Ogres, Kobolds, Hags, Skeletons, and Skeleton Warriors joined the library with front views and white-ringed portraits. The front bat now spreads its wings in the Bats portrait.
+
+Spiders joined the library with three distinct spiders in the portrait and a colorful swarm in the front view.
